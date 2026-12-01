@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#020617" />
+      <stop offset="50%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="emeraldGlow" x1="120" y1="480" x2="1080" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.05" />
+    </linearGradient>
+    <linearGradient id="accentPill" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#ec4899" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)" />
+
+  <!-- Subtle Grid -->
+  <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+    <line x1="80" y1="120" x2="1120" y2="120" />
+    <line x1="80" y1="220" x2="1120" y2="220" />
+    <line x1="80" y1="320" x2="1120" y2="320" />
+    <line x1="80" y1="420" x2="1120" y2="420" />
+    <line x1="80" y1="520" x2="1120" y2="520" />
+    <line x1="250" y1="80" x2="250" y2="550" />
+    <line x1="500" y1="80" x2="500" y2="550" />
+    <line x1="750" y1="80" x2="750" y2="550" />
+    <line x1="1000" y1="80" x2="1000" y2="550" />
+  </g>
+
+  <!-- Trajectory Curves -->
+  <path
+    d="M120 490 C 340 440, 520 300, 740 190 C 890 120, 1020 90, 1110 70 L 1110 530 L 120 530 Z"
+    fill="url(#emeraldGlow)"
+  />
+  <!-- Frugal Line -->
+  <path
+    d="M120 490 C 340 440, 520 300, 740 190 C 890 120, 1020 90, 1110 70"
+    stroke="#10b981"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <!-- Mod Line -->
+  <path
+    d="M120 490 C 340 455, 540 355, 760 270 C 900 215, 1020 185, 1110 165"
+    stroke="#6366f1"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <!-- Ultra FatFIRE Line -->
+  <path
+    d="M120 490 C 340 470, 560 410, 780 365 C 910 340, 1020 315, 1110 295"
+    stroke="#f43f5e"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+
+  <!-- Milestone Nodes -->
+  <circle cx="480" cy="340" r="10" fill="#10b981" stroke="#020617" stroke-width="4" />
+  <circle cx="620" cy="332" r="10" fill="#6366f1" stroke="#020617" stroke-width="4" />
+  <circle cx="810" cy="358" r="10" fill="#f43f5e" stroke="#020617" stroke-width="4" />
+
+  <!-- Left Overlay Card -->
+  <rect x="72" y="68" width="650" height="494" rx="28" fill="#090d16" fill-opacity="0.88" stroke="#334155" stroke-width="2" />
+
+  <!-- Badge -->
+  <rect x="112" y="108" width="230" height="36" rx="18" fill="url(#accentPill)" />
+  <text x="227" y="131" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="1">
+    100% FREE FOREVER • NO ADS
+  </text>
+
+  <!-- Title -->
+  <text x="112" y="210" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="64" font-weight="800">
+    whenFIRE<tspan fill="#fb923c">.fyi</tspan>
+  </text>
+  <text x="112" y="258" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="500">
+    Visual Multi-Profile Retirement &amp; FatFIRE Simulator
+  </text>
+
+  <!-- Feature Bullets -->
+  <g font-family="system-ui, -apple-system, sans-serif" font-size="20" fill="#e2e8f0">
+    <circle cx="126" cy="318" r="7" fill="#10b981" />
+    <text x="148" y="325">Compare Frugal, Moderate &amp; Ultra FatFIRE side-by-side</text>
+
+    <circle cx="126" cy="366" r="7" fill="#6366f1" />
+    <text x="148" y="373">Sequential tax-aware drawdown across 401k, Roth &amp; Brokerage</text>
+
+    <circle cx="126" cy="414" r="7" fill="#f43f5e" />
+    <text x="148" y="421">W2, RSU, Rental &amp; Social Security + One-Time Life Events</text>
+
+    <circle cx="126" cy="462" r="7" fill="#22d3ee" />
+    <text x="148" y="469">Shareable FIRE Scorecards for X, Instagram, Reddit &amp; Facebook</text>
+  </g>
+</svg>

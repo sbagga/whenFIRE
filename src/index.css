@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@layer base {
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+    display: none;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+/* ============================================================================
+   LIGHT MODE THEME OVERRIDES (applied when <html class="light">)
+   Remaps dark slate surfaces, borders, text, and tinted accents to a crisp,
+   high-contrast light palette while keeping solid buttons & [data-keep-dark]
+   cards true to their intended colors.
+   ============================================================================ */
+html.light {
+  color-scheme: light;
+
+  /* Slate scale inverted for clean light canvas (#f1f5f9) + crisp white tiles (#ffffff) */
+  --color-slate-950: #f1f5f9;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+
+  /* Dark tinted surface accents -> light pastel tints */
+  --color-indigo-950: #eef2ff;
+  --color-indigo-900: #e0e7ff;
+  --color-emerald-950: #ecfdf5;
+  --color-amber-950: #fffbeb;
+  --color-rose-950: #fff1f2;
+  --color-cyan-950: #ecfeff;
+
+  /* Light-on-dark accent text tones -> WCAG-compliant darker accents on light bg */
+  --color-indigo-200: #3730a3;
+  --color-indigo-300: #4338ca;
+  --color-indigo-400: #4f46e5;
+
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
+
+  --color-rose-300: #be123c;
+  --color-rose-400: #e11d48;
+
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+
+  --color-cyan-300: #0e7490;
+  --color-orange-400: #ea580c;
+  --color-purple-400: #7e22ce;
+}
+
+/* Primary headings & neutral-surface white text become deep slate in light mode */
+html.light .text-white {
+  color: #0f172a;
+}
+
+html.light .hover\:text-white:hover,
+html.light .group:hover .group-hover\:text-white {
+  color: #0f172a;
+}
+
+/* Keep dark text dark on bright accent pills/circles (e.g., draw-order badges, amber/sky buttons) */
+html.light .text-slate-950 {
+  color: #0f172a;
+}
+
+/* Preserve pure white text on solid accent buttons & vibrant gradients */
+html.light .bg-indigo-600,
+html.light .bg-indigo-700,
+html.light .bg-emerald-600,
+html.light .bg-amber-600,
+html.light .bg-sky-600,
+html.light .bg-blue-600,
+html.light .bg-orange-600,
+html.light .bg-rose-600,
+html.light .from-orange-500.bg-gradient-to-r,
+html.light .from-pink-500.bg-gradient-to-r,
+html.light .from-amber-400.bg-gradient-to-br {
+  color: #ffffff;
+}
+
+html.light .bg-indigo-600 .text-white,
+html.light .bg-indigo-700 .text-white,
+html.light .bg-emerald-600 .text-white,
+html.light .bg-amber-600 .text-white,
+html.light .bg-sky-600 .text-white,
+html.light .bg-blue-600 .text-white,
+html.light .bg-orange-600 .text-white,
+html.light .bg-rose-600 .text-white,
+html.light .from-orange-500 .text-white,
+html.light .from-pink-500 .text-white,
+html.light .from-amber-400 .text-white {
+  color: #ffffff;
+}
+
+/* Keep modal overlays dark so modals pop cleanly in light mode */
+html.light .fixed.inset-0 {
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+/* Subtle, modern elevation on light cards instead of heavy dark shadows */
+html.light .shadow-lg {
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+html.light .shadow-2xl {
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+}
+
+/* Keep explicitly dark preview widgets (e.g. downloadable scorecard preview & OG graphic) in dark palette */
+html.light [data-keep-dark="true"] {
+  --color-slate-950: #020617;
+  --color-slate-900: #0f172a;
+  --color-slate-800: #1e293b;
+  --color-slate-700: #334155;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f1f5f9;
+  --color-indigo-950: #1e1b4b;
+  --color-indigo-900: #312e81;
+  --color-emerald-950: #022c22;
+  --color-amber-950: #451a03;
+  --color-rose-950: #4c0519;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #818cf8;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-orange-400: #fb923c;
+  color: #f8fafc;
+}
+
+html.light [data-keep-dark="true"] .text-white {
+  color: #ffffff;
+}
+
+/* ============================================================================
+   SELECTED TAB & SELECTED SHEET SURFACE CONTRAST
+   - Light mode: slightly darker cool slate for selected tab + entire sheet so
+     the active sheet clearly separates from the white/pale header & inactive tabs
+   - Dark mode (inverse): slightly lighter slate for selected tab + entire sheet
+     so the active sheet lifts visibly above the deep #020617 backdrop
+   ============================================================================ */
+.tab-strip-shell {
+  background-color: #020617;
+  border-bottom-color: #243249;
+}
+
+.tab-inactive {
+  background-color: rgba(15, 23, 42, 0.35);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.tab-inactive:hover {
+  background-color: rgba(15, 23, 42, 0.72);
+}
+
+.tab-active {
+  background-color: #0f1b33;
+  border-left-color: #263650;
+  border-right-color: #263650;
+  border-bottom-color: #0f1b33;
+}
+
+.selected-sheet {
+  background-color: #0f1b33;
+  /* Lift card surfaces slightly inside the lighter dark-mode sheet */
+  --color-slate-900: #162340;
+  --color-slate-800: #263650;
+  --color-slate-950: #0b1326;
+}
+
+html.light .tab-strip-shell {
+  background-color: #f8fafc;
+  border-bottom-color: #cbd5e1;
+}
+
+html.light .tab-inactive {
+  background-color: rgba(255, 255, 255, 0.65);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+html.light .tab-inactive:hover {
+  background-color: #eef2f6;
+}
+
+html.light .tab-active {
+  background-color: #dde5f0;
+  border-left-color: #cbd5e1;
+  border-right-color: #cbd5e1;
+  border-bottom-color: #dde5f0;
+  box-shadow: 0 -1px 4px rgba(15, 23, 42, 0.05);
+}
+
+html.light .selected-sheet {
+  background-color: #dde5f0;
+  /* Crisp white cards with well-defined borders on the slightly darker light-mode sheet */
+  --color-slate-900: #ffffff;
+  --color-slate-800: #cbd5e1;
+  --color-slate-950: #f1f5f9;
+}
+

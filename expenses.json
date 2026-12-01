@@ -1,0 +1,527 @@
+{
+  "profiles": [
+    {
+      "id": "frugal",
+      "name": "Frugal",
+      "monthlyTotal": 12458.7
+    },
+    {
+      "id": "mod",
+      "name": "Moderate (Mod)",
+      "monthlyTotal": 16040.7
+    },
+    {
+      "id": "ultra",
+      "name": "Ultra (FatFIRE)",
+      "monthlyTotal": 20183.5
+    }
+  ],
+  "expenses": [
+    {
+      "id": "exp-1796116759608",
+      "baseCategory": "Misc",
+      "fineCategory": "Buffer",
+      "frugal": 500,
+      "mod": 0,
+      "ultra": 0
+    },
+    {
+      "id": "exp-1",
+      "baseCategory": "Better Home",
+      "fineCategory": "(3500-4700)",
+      "frugal": 0,
+      "mod": 1200,
+      "ultra": 2500
+    },
+    {
+      "id": "exp-2",
+      "baseCategory": "Sheleter",
+      "fineCategory": "Mortgage",
+      "endAge": 63,
+      "frugal": 2700,
+      "mod": 2700,
+      "ultra": 2700
+    },
+    {
+      "id": "exp-3",
+      "baseCategory": "Sheleter",
+      "fineCategory": "Property Tax",
+      "frugal": 650,
+      "mod": 650,
+      "ultra": 650
+    },
+    {
+      "id": "exp-4",
+      "baseCategory": "Sheleter",
+      "fineCategory": "Insurance",
+      "frugal": 70,
+      "mod": 70,
+      "ultra": 70
+    },
+    {
+      "id": "exp-5",
+      "baseCategory": "Sheleter",
+      "fineCategory": "Repairs",
+      "frugal": 350,
+      "mod": 350,
+      "ultra": 350
+    },
+    {
+      "id": "exp-6",
+      "baseCategory": "Utilities",
+      "fineCategory": "Internet",
+      "frugal": 30,
+      "mod": 30,
+      "ultra": 30
+    },
+    {
+      "id": "exp-7",
+      "baseCategory": "Utilities",
+      "fineCategory": "Energy (PSE)",
+      "frugal": 320,
+      "mod": 320,
+      "ultra": 400
+    },
+    {
+      "id": "exp-8",
+      "baseCategory": "Utilities",
+      "fineCategory": "Water",
+      "frugal": 200,
+      "mod": 200,
+      "ultra": 250
+    },
+    {
+      "id": "exp-9",
+      "baseCategory": "Electronics",
+      "fineCategory": "Phones",
+      "frugal": 75,
+      "mod": 75,
+      "ultra": 90
+    },
+    {
+      "id": "exp-10",
+      "baseCategory": "Electronics",
+      "fineCategory": "Devices",
+      "frugal": 111.1,
+      "mod": 111.1,
+      "ultra": 138.9
+    },
+    {
+      "id": "exp-11",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Disney",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-12",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Netflix",
+      "frugal": 10,
+      "mod": 30,
+      "ultra": 30
+    },
+    {
+      "id": "exp-13",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Amazon",
+      "frugal": 20,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-14",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Walmart",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-15",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Costco",
+      "frugal": 10,
+      "mod": 10,
+      "ultra": 10
+    },
+    {
+      "id": "exp-16",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Chess",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-17",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Misc1",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-18",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Misc2",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-19",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Misc3",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-20",
+      "baseCategory": "Subscriptions",
+      "fineCategory": "Misc4",
+      "frugal": 0,
+      "mod": 20,
+      "ultra": 20
+    },
+    {
+      "id": "exp-21",
+      "baseCategory": "Car1",
+      "fineCategory": "Purchase",
+      "frugal": 125,
+      "mod": 125,
+      "ultra": 125
+    },
+    {
+      "id": "exp-22",
+      "baseCategory": "Car1",
+      "fineCategory": "Gas",
+      "frugal": 150,
+      "mod": 150,
+      "ultra": 150
+    },
+    {
+      "id": "exp-23",
+      "baseCategory": "Car1",
+      "fineCategory": "Insuraance",
+      "frugal": 80,
+      "mod": 80,
+      "ultra": 80
+    },
+    {
+      "id": "exp-24",
+      "baseCategory": "Car1",
+      "fineCategory": "Repair",
+      "frugal": 41.7,
+      "mod": 41.7,
+      "ultra": 41.7
+    },
+    {
+      "id": "exp-25",
+      "baseCategory": "Car1",
+      "fineCategory": "Tabs",
+      "frugal": 12.5,
+      "mod": 12.5,
+      "ultra": 12.5
+    },
+    {
+      "id": "exp-26",
+      "baseCategory": "Car1",
+      "fineCategory": "Purchase",
+      "frugal": 125,
+      "mod": 125,
+      "ultra": 250
+    },
+    {
+      "id": "exp-27",
+      "baseCategory": "CAR2",
+      "fineCategory": "Gas",
+      "frugal": 75,
+      "mod": 150,
+      "ultra": 150
+    },
+    {
+      "id": "exp-28",
+      "baseCategory": "CAR2",
+      "fineCategory": "Insuraance",
+      "frugal": 80,
+      "mod": 80,
+      "ultra": 120
+    },
+    {
+      "id": "exp-29",
+      "baseCategory": "CAR2",
+      "fineCategory": "Repair",
+      "frugal": 41.7,
+      "mod": 41.7,
+      "ultra": 80
+    },
+    {
+      "id": "exp-30",
+      "baseCategory": "CAR2",
+      "fineCategory": "Tabs",
+      "frugal": 50,
+      "mod": 12.5,
+      "ultra": 12.5
+    },
+    {
+      "id": "exp-31",
+      "baseCategory": "Health",
+      "fineCategory": "Insurance - Health",
+      "startAge": 40,
+      "endAge": 65,
+      "frugal": 1800,
+      "mod": 2200,
+      "ultra": 2600
+    },
+    {
+      "id": "exp-32",
+      "baseCategory": "Legal Insurance",
+      "fineCategory": "",
+      "frugal": 40,
+      "mod": 40,
+      "ultra": 40
+    },
+    {
+      "id": "exp-33",
+      "baseCategory": "Health",
+      "fineCategory": "Gym",
+      "frugal": 60,
+      "mod": 200,
+      "ultra": 300
+    },
+    {
+      "id": "exp-34",
+      "baseCategory": "Health",
+      "fineCategory": "Deductible (5k each year, avg)",
+      "frugal": 250,
+      "mod": 333.3,
+      "ultra": 416.7
+    },
+    {
+      "id": "exp-35",
+      "baseCategory": "Health",
+      "fineCategory": "Insurance - Dental",
+      "frugal": 400,
+      "mod": 400,
+      "ultra": 400
+    },
+    {
+      "id": "exp-36",
+      "baseCategory": "Health",
+      "fineCategory": "Insurance - Dental - Deductible",
+      "frugal": 33.3,
+      "mod": 33.3,
+      "ultra": 33.3
+    },
+    {
+      "id": "exp-37",
+      "baseCategory": "Travel",
+      "fineCategory": "Trip1",
+      "frugal": 500,
+      "mod": 500,
+      "ultra": 800
+    },
+    {
+      "id": "exp-38",
+      "baseCategory": "Travel",
+      "fineCategory": "India-Parents",
+      "frugal": 416.7,
+      "mod": 416.7,
+      "ultra": 700
+    },
+    {
+      "id": "exp-39",
+      "baseCategory": "Travel",
+      "fineCategory": "Trip2",
+      "frugal": 0,
+      "mod": 500,
+      "ultra": 700
+    },
+    {
+      "id": "exp-40",
+      "baseCategory": "Travel",
+      "fineCategory": "Trip3",
+      "frugal": 0,
+      "mod": 400,
+      "ultra": 600
+    },
+    {
+      "id": "exp-41",
+      "baseCategory": "Travel",
+      "fineCategory": "Trip4",
+      "frugal": 0,
+      "mod": 0,
+      "ultra": 300
+    },
+    {
+      "id": "exp-42",
+      "baseCategory": "Groceries",
+      "fineCategory": "Walmart",
+      "frugal": 500,
+      "mod": 500,
+      "ultra": 500
+    },
+    {
+      "id": "exp-43",
+      "baseCategory": "Groceries",
+      "fineCategory": "Costco",
+      "frugal": 400,
+      "mod": 400,
+      "ultra": 400
+    },
+    {
+      "id": "exp-44",
+      "baseCategory": "Kids",
+      "fineCategory": "Kiara - Day care",
+      "startAge": 40,
+      "endAge": 42,
+      "frugal": 1250,
+      "mod": 2083.3,
+      "ultra": 2083.3
+    },
+    {
+      "id": "exp-45",
+      "baseCategory": "Kids",
+      "fineCategory": "Kids - Nanny",
+      "endAge": 47,
+      "frugal": 200,
+      "mod": 200,
+      "ultra": 500
+    },
+    {
+      "id": "exp-46",
+      "baseCategory": "Kids",
+      "fineCategory": "Kids Books",
+      "frugal": 41.7,
+      "mod": 41.7,
+      "ultra": 41.7
+    },
+    {
+      "id": "exp-47",
+      "baseCategory": "Kids",
+      "fineCategory": "Summer Camps",
+      "frugal": 200,
+      "mod": 200,
+      "ultra": 300
+    },
+    {
+      "id": "exp-48",
+      "baseCategory": "Kids",
+      "fineCategory": "Other Misc Expense",
+      "frugal": 200,
+      "mod": 200,
+      "ultra": 200
+    },
+    {
+      "id": "exp-49",
+      "baseCategory": "Dine outs",
+      "fineCategory": "Dineouts",
+      "frugal": 100,
+      "mod": 200,
+      "ultra": 300
+    },
+    {
+      "id": "exp-50",
+      "baseCategory": "Credit CARDS",
+      "fineCategory": "AMEX PLAT",
+      "frugal": 0,
+      "mod": 75,
+      "ultra": 75
+    },
+    {
+      "id": "exp-51",
+      "baseCategory": "Credit CARDS",
+      "fineCategory": "AMEX GOLD",
+      "frugal": 0,
+      "mod": 33.3,
+      "ultra": 33.3
+    },
+    {
+      "id": "exp-52",
+      "baseCategory": "Credit CARDS",
+      "fineCategory": "VENTUR X",
+      "frugal": 0,
+      "mod": 33.3,
+      "ultra": 33.3
+    },
+    {
+      "id": "exp-53",
+      "baseCategory": "Credit CARDS",
+      "fineCategory": "SOUTHWEST",
+      "frugal": 0,
+      "mod": 16.3,
+      "ultra": 16.3
+    },
+    {
+      "id": "exp-54",
+      "baseCategory": "Shopping",
+      "fineCategory": "Home Stuff",
+      "frugal": 50,
+      "mod": 70,
+      "ultra": 120
+    },
+    {
+      "id": "exp-55",
+      "baseCategory": "AI",
+      "fineCategory": "",
+      "frugal": 40,
+      "mod": 40,
+      "ultra": 40
+    },
+    {
+      "id": "exp-56",
+      "baseCategory": "Shopping",
+      "fineCategory": "Misc Crap Shopping",
+      "frugal": 150,
+      "mod": 200,
+      "ultra": 250
+    },
+    {
+      "id": "exp-1796020450122",
+      "baseCategory": "Kids",
+      "fineCategory": "K University",
+      "isOneTime": true,
+      "startAge": 56,
+      "endAge": 56,
+      "frugal": 400000,
+      "mod": 400000,
+      "ultra": 400000
+    },
+    {
+      "id": "exp-1796020960291",
+      "baseCategory": "Kids",
+      "fineCategory": "E Uni",
+      "isOneTime": true,
+      "startAge": 54,
+      "endAge": 54,
+      "frugal": 400000,
+      "mod": 400000,
+      "ultra": 400000
+    },
+    {
+      "id": "exp-onetime-1796117497738",
+      "baseCategory": "Kids",
+      "fineCategory": "Car Purchase 1",
+      "isOneTime": true,
+      "startAge": 46,
+      "endAge": 46,
+      "frugal": 35000,
+      "mod": 45000,
+      "ultra": 60000
+    },
+    {
+      "id": "exp-onetime-1796117573488",
+      "baseCategory": "Kids",
+      "fineCategory": "Car Purchase 2",
+      "isOneTime": true,
+      "startAge": 50,
+      "endAge": 50,
+      "frugal": 35000,
+      "mod": 45000,
+      "ultra": 60000
+    }
+  ]
+}

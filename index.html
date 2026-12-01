@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>whenFIRE.fyi — Free Forever FIRE & FatFIRE Retirement Simulator</title>
+    <meta
+      name="description"
+      content="Find out the exact age your assets outlast your lifestyle. Compare Lean, Moderate, and FatFIRE expenditure profiles, model W2/RSU/Rental income, and simulate sequential retirement withdrawals — 100% Free Forever."
+    />
+    <link rel="icon" type="image/svg+xml" href="/logo-whenfire.svg" />
+
+    <!-- OpenGraph / Facebook / LinkedIn / Discord / iMessage -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="whenFIRE.fyi" />
+    <meta property="og:url" content="https://whenfire.fyi/" />
+    <meta
+      property="og:title"
+      content="whenFIRE.fyi — Free Forever FIRE & FatFIRE Drawdown Simulator"
+    />
+    <meta
+      property="og:description"
+      content="Compare N expenditure profiles (Frugal, Mod, Ultra FatFIRE), sequential asset bucket withdrawals, and calculate your exact FIRE age. Free forever."
+    />
+    <meta property="og:image" content="https://whenfire.fyi/og-whenfire.svg" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@whenFIREfyi" />
+    <meta
+      name="twitter:title"
+      content="whenFIRE.fyi — When Can You Actually FIRE?"
+    />
+    <meta
+      name="twitter:description"
+      content="Multi-profile FatFIRE & retirement drawdown planner. Free forever, 100% private in your browser."
+    />
+    <meta name="twitter:image" content="https://whenfire.fyi/og-whenfire.svg" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('whenfire_theme_v1');
+          if (t === 'light') {
+            document.documentElement.classList.add('light');
+            document.documentElement.style.colorScheme = 'light';
+          } else {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
