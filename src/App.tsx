@@ -246,7 +246,7 @@ export const App: React.FC = () => {
               title="Go to Welcome & Overview"
             >
               <img
-                src="/logo-whenfire.svg"
+                src={`${import.meta.env.BASE_URL}logo-whenfire.svg`}
                 alt="whenFIRE.fyi logo"
                 className="w-9 h-9 rounded-xl shadow-lg shadow-indigo-950/60"
               />

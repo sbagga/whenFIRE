@@ -183,7 +183,7 @@ export const WhenFireHeroBanner: React.FC<HeroBannerProps> = ({
               className="relative rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-950 group"
             >
               <img
-                src="/og-whenfire.svg"
+                src={`${import.meta.env.BASE_URL}og-whenfire.svg`}
                 alt="whenFIRE.fyi Multi-Profile Trajectory Preview"
                 className="w-full h-auto object-cover"
               />
@@ -387,7 +387,7 @@ export const WebsiteBottomSections: React.FC<WebsiteBottomSectionsProps> = ({
         <div className="max-w-[1760px] mx-auto flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <img
-              src="/logo-whenfire.svg"
+              src={`${import.meta.env.BASE_URL}logo-whenfire.svg`}
               alt="whenFIRE.fyi"
               className="w-9 h-9 rounded-xl"
             />

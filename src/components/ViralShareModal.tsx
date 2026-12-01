@@ -462,7 +462,7 @@ export const ViralShareModal: React.FC<ViralShareModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3">
               <img
-                src="/logo-whenfire.svg"
+                src={`${import.meta.env.BASE_URL}logo-whenfire.svg`}
                 alt="whenFIRE.fyi"
                 className="w-11 h-11 rounded-xl shadow-md"
               />
