@@ -66,9 +66,9 @@
   <rect x="72" y="68" width="650" height="494" rx="28" fill="#090d16" fill-opacity="0.88" stroke="#334155" stroke-width="2" />
 
   <!-- Badge -->
-  <rect x="112" y="108" width="230" height="36" rx="18" fill="url(#accentPill)" />
-  <text x="227" y="131" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="1">
-    100% FREE FOREVER • NO ADS
+  <rect x="112" y="108" width="290" height="36" rx="18" fill="url(#accentPill)" />
+  <text x="257" y="131" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0.8">
+    RETIRE INFORMED IS RETIRED BETTER
   </text>
 
   <!-- Title -->
@@ -76,13 +76,13 @@
     whenFIRE<tspan fill="#fb923c">.fyi</tspan>
   </text>
   <text x="112" y="258" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="500">
-    Visual Multi-Profile Retirement &amp; FatFIRE Simulator
+    Plan financial events &amp; retirement clearly, without the stress
   </text>
 
   <!-- Feature Bullets -->
   <g font-family="system-ui, -apple-system, sans-serif" font-size="20" fill="#e2e8f0">
     <circle cx="126" cy="318" r="7" fill="#10b981" />
-    <text x="148" y="325">Compare Frugal, Moderate &amp; Ultra FatFIRE side-by-side</text>
+    <text x="148" y="325">Compare Frugal, Moderate &amp; FatFIRE lifestyles side-by-side</text>
 
     <circle cx="126" cy="366" r="7" fill="#6366f1" />
     <text x="148" y="373">Sequential tax-aware drawdown across 401k, Roth &amp; Brokerage</text>
@@ -91,6 +91,6 @@
     <text x="148" y="421">W2, RSU, Rental &amp; Social Security + One-Time Life Events</text>
 
     <circle cx="126" cy="462" r="7" fill="#22d3ee" />
-    <text x="148" y="469">Shareable FIRE Scorecards for X, Instagram, Reddit &amp; Facebook</text>
+    <text x="148" y="469">Bootstrap quickly with built-in sample profiles &amp; JSON export</text>
   </g>
 </svg>

@@ -1,230 +1,25 @@
 import { RetirementPlanData, ExpenseItem, ExpenseProfile } from './types';
+import {
+  PROFILE_COLOR_PALETTE,
+  SAMPLE_PROFILES,
+  clonePlanData,
+} from './sampleProfiles';
 
-export const PROFILE_COLOR_PALETTE = [
-  '#10b981', // Emerald (Frugal)
-  '#6366f1', // Indigo (Mod)
-  '#f43f5e', // Rose (Ultra)
-  '#f59e0b', // Amber
-  '#06b6d4', // Cyan
-  '#a855f7', // Purple
-  '#ec4899', // Pink
-  '#84cc16', // Lime
-];
+export { PROFILE_COLOR_PALETTE };
 
-export const DEFAULT_PROFILES: ExpenseProfile[] = [
-  {
-    id: 'frugal',
-    name: 'Frugal',
-    color: '#10b981',
-    description: 'Per Month (frugal) baseline from spreadsheet (~$11,959/mo)',
-  },
-  {
-    id: 'mod',
-    name: 'Moderate (Mod)',
-    color: '#6366f1',
-    description: 'Per Month (mod) baseline from spreadsheet (~$14,841/mo)',
-  },
-  {
-    id: 'ultra',
-    name: 'Ultra (FatFIRE)',
-    color: '#f43f5e',
-    description: 'Per Month (ultra) with upgraded home & travel (~$20,184/mo)',
-  },
-];
+// Default starting preset for new sessions: Married Double Income + 2 Kids
+const DEFAULT_SAMPLE_PRESET =
+  SAMPLE_PROFILES.find((p) => p.id === 'married-dual-2kids') ||
+  SAMPLE_PROFILES[0];
 
-const RAW_EXPENSES: Array<{
-  baseCategory: string;
-  fineCategory: string;
-  frugal: number;
-  mod: number;
-  ultra: number;
-}> = [
-  { baseCategory: 'Better Home', fineCategory: '(3500-4700)', frugal: 0.0, mod: 0.0, ultra: 2500.0 },
-  { baseCategory: 'Sheleter', fineCategory: 'Mortgage', frugal: 2700.0, mod: 2700.0, ultra: 2700.0 },
-  { baseCategory: 'Sheleter', fineCategory: 'Property Tax', frugal: 650.0, mod: 650.0, ultra: 650.0 },
-  { baseCategory: 'Sheleter', fineCategory: 'Insurance', frugal: 70.0, mod: 70.0, ultra: 70.0 },
-  { baseCategory: 'Sheleter', fineCategory: 'Repairs', frugal: 350.0, mod: 350.0, ultra: 350.0 },
-  { baseCategory: 'Utilities', fineCategory: 'Internet', frugal: 30.0, mod: 30.0, ultra: 30.0 },
-  { baseCategory: 'Utilities', fineCategory: 'Energy (PSE)', frugal: 320.0, mod: 320.0, ultra: 400.0 },
-  { baseCategory: 'Utilities', fineCategory: 'Water', frugal: 200.0, mod: 200.0, ultra: 250.0 },
-  { baseCategory: 'Electronics', fineCategory: 'Phones', frugal: 75.0, mod: 75.0, ultra: 90.0 },
-  { baseCategory: 'Electronics', fineCategory: 'Devices', frugal: 111.1, mod: 111.1, ultra: 138.9 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Disney', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Netflix', frugal: 10.0, mod: 30.0, ultra: 30.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Amazon', frugal: 20.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Walmart', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Costco', frugal: 10.0, mod: 10.0, ultra: 10.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Chess', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Misc1', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Misc2', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Misc3', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Subscriptions', fineCategory: 'Misc4', frugal: 0.0, mod: 20.0, ultra: 20.0 },
-  { baseCategory: 'Car1', fineCategory: 'Purchase', frugal: 125.0, mod: 125.0, ultra: 125.0 },
-  { baseCategory: 'Car1', fineCategory: 'Gas', frugal: 150.0, mod: 150.0, ultra: 150.0 },
-  { baseCategory: 'Car1', fineCategory: 'Insuraance', frugal: 80.0, mod: 80.0, ultra: 80.0 },
-  { baseCategory: 'Car1', fineCategory: 'Repair', frugal: 41.7, mod: 41.7, ultra: 41.7 },
-  { baseCategory: 'Car1', fineCategory: 'Tabs', frugal: 12.5, mod: 12.5, ultra: 12.5 },
-  { baseCategory: 'Car1', fineCategory: 'Purchase', frugal: 125.0, mod: 125.0, ultra: 250.0 },
-  { baseCategory: 'CAR2', fineCategory: 'Gas', frugal: 75.0, mod: 150.0, ultra: 150.0 },
-  { baseCategory: 'CAR2', fineCategory: 'Insuraance', frugal: 80.0, mod: 80.0, ultra: 120.0 },
-  { baseCategory: 'CAR2', fineCategory: 'Repair', frugal: 41.7, mod: 41.7, ultra: 80.0 },
-  { baseCategory: 'CAR2', fineCategory: 'Tabs', frugal: 50.0, mod: 12.5, ultra: 12.5 },
-  { baseCategory: 'Health', fineCategory: 'Insurance - Health', frugal: 1800.0, mod: 2200.0, ultra: 2600.0 },
-  { baseCategory: 'Legal Insurance', fineCategory: '', frugal: 40.0, mod: 40.0, ultra: 40.0 },
-  { baseCategory: 'Health', fineCategory: 'Gym', frugal: 60.0, mod: 200.0, ultra: 300.0 },
-  { baseCategory: 'Health', fineCategory: 'Deductible (5k each year, avg)', frugal: 250.0, mod: 333.3, ultra: 416.7 },
-  { baseCategory: 'Health', fineCategory: 'Insurance - Dental', frugal: 400.0, mod: 400.0, ultra: 400.0 },
-  { baseCategory: 'Health', fineCategory: 'Insurance - Dental - Deductible', frugal: 33.3, mod: 33.3, ultra: 33.3 },
-  { baseCategory: 'Travel', fineCategory: 'Trip1', frugal: 500.0, mod: 500.0, ultra: 800.0 },
-  { baseCategory: 'Travel', fineCategory: 'India-Parents', frugal: 416.7, mod: 416.7, ultra: 700.0 },
-  { baseCategory: 'Travel', fineCategory: 'Trip2', frugal: 0.0, mod: 500.0, ultra: 700.0 },
-  { baseCategory: 'Travel', fineCategory: 'Trip3', frugal: 0.0, mod: 400.0, ultra: 600.0 },
-  { baseCategory: 'Travel', fineCategory: 'Trip4', frugal: 0.0, mod: 0.0, ultra: 300.0 },
-  { baseCategory: 'Groceries', fineCategory: 'Walmart', frugal: 500.0, mod: 500.0, ultra: 500.0 },
-  { baseCategory: 'Groceries', fineCategory: 'Costco', frugal: 400.0, mod: 400.0, ultra: 400.0 },
-  { baseCategory: 'Kids', fineCategory: 'Kiara - Day care', frugal: 1250.0, mod: 2083.3, ultra: 2083.3 },
-  { baseCategory: 'Kids', fineCategory: 'Kids - Nanny', frugal: 200.0, mod: 200.0, ultra: 500.0 },
-  { baseCategory: 'Kids', fineCategory: 'Kids Books', frugal: 41.7, mod: 41.7, ultra: 41.7 },
-  { baseCategory: 'Kids', fineCategory: 'Summer Camps', frugal: 200.0, mod: 200.0, ultra: 300.0 },
-  { baseCategory: 'Kids', fineCategory: 'Other Misc Expense', frugal: 200.0, mod: 200.0, ultra: 200.0 },
-  { baseCategory: 'Dine outs', fineCategory: 'Dineouts', frugal: 100.0, mod: 200.0, ultra: 300.0 },
-  { baseCategory: 'Credit CARDS', fineCategory: 'AMEX PLAT', frugal: 0.0, mod: 75.0, ultra: 75.0 },
-  { baseCategory: 'Credit CARDS', fineCategory: 'AMEX GOLD', frugal: 0.0, mod: 33.3, ultra: 33.3 },
-  { baseCategory: 'Credit CARDS', fineCategory: 'VENTUR X', frugal: 0.0, mod: 33.3, ultra: 33.3 },
-  { baseCategory: 'Credit CARDS', fineCategory: 'SOUTHWEST', frugal: 0.0, mod: 16.3, ultra: 16.3 },
-  { baseCategory: 'Shopping', fineCategory: 'Home Stuff', frugal: 50.0, mod: 70.0, ultra: 120.0 },
-  { baseCategory: 'AI', fineCategory: '', frugal: 40.0, mod: 40.0, ultra: 40.0 },
-  { baseCategory: 'Shopping', fineCategory: 'Misc Crap Shopping', frugal: 150.0, mod: 200.0, ultra: 250.0 },
-];
+export const DEFAULT_SAMPLE_PROFILE_ID = DEFAULT_SAMPLE_PRESET.id;
 
-export const DEFAULT_EXPENSES: ExpenseItem[] = RAW_EXPENSES.map((item, idx) => ({
-  id: `exp-${idx + 1}`,
-  baseCategory: item.baseCategory,
-  fineCategory: item.fineCategory,
-  enabled: true,
-  inflationAdjusted: true,
-  values: {
-    frugal: item.frugal,
-    mod: item.mod,
-    ultra: item.ultra,
-  },
-}));
+export const DEFAULT_PROFILES: ExpenseProfile[] =
+  DEFAULT_SAMPLE_PRESET.data.profiles;
 
-export const DEFAULT_PLAN_DATA: RetirementPlanData = {
-  assumptions: {
-    currentAge: 36,
-    retirementAge: 45,
-    lifeExpectancy: 90,
-    inflationRate: 2.5,
-    safeWithdrawalRate: 3.75,
-    reinvestSurplusIncome: true,
-    surplusTargetAssetId: 'asset-brokerage',
-    showRealDollars: true,
-  },
-  profiles: DEFAULT_PROFILES,
-  expenses: DEFAULT_EXPENSES,
-  incomes: [
-    {
-      id: 'inc-w2-primary',
-      name: 'Primary W2 Salary',
-      type: 'W2',
-      annualAmount: 320000,
-      effectiveTaxRate: 28,
-      annualGrowthRate: 3.0,
-      startAge: 36,
-      endAge: 44,
-      enabled: true,
-      color: '#38bdf8',
-    },
-    {
-      id: 'inc-w2-spouse',
-      name: 'Spouse W2 / RSU',
-      type: 'Spouse W2',
-      annualAmount: 180000,
-      effectiveTaxRate: 26,
-      annualGrowthRate: 2.5,
-      startAge: 36,
-      endAge: 44,
-      enabled: true,
-      color: '#818cf8',
-    },
-    {
-      id: 'inc-rental',
-      name: 'Rental / Side Cashflow',
-      type: 'Rental',
-      annualAmount: 18000,
-      effectiveTaxRate: 15,
-      annualGrowthRate: 2.5,
-      startAge: 36,
-      endAge: 90,
-      enabled: false,
-      color: '#34d399',
-    },
-    {
-      id: 'inc-ss',
-      name: 'Social Security (Combined)',
-      type: 'Social Security / Pension',
-      annualAmount: 48000,
-      effectiveTaxRate: 12,
-      annualGrowthRate: 2.5,
-      startAge: 67,
-      endAge: 90,
-      enabled: true,
-      color: '#fbbf24',
-    },
-  ],
-  assets: [
-    {
-      id: 'asset-cash',
-      name: 'Cash / HYSA / T-Bills',
-      type: 'Cash / HYSA',
-      balance: 120000,
-      expectedReturn: 4.0,
-      annualContribution: 0,
-      withdrawalPriority: 1,
-      withdrawalTaxRate: 0,
-      minWithdrawalAge: 0,
-      enabled: true,
-      color: '#2dd4bf',
-    },
-    {
-      id: 'asset-brokerage',
-      name: 'Taxable Brokerage',
-      type: 'Taxable Brokerage',
-      balance: 1250000,
-      expectedReturn: 7.5,
-      annualContribution: 40000,
-      withdrawalPriority: 2,
-      withdrawalTaxRate: 15,
-      minWithdrawalAge: 0,
-      enabled: true,
-      color: '#3b82f6',
-    },
-    {
-      id: 'asset-401k',
-      name: '401(k) / Traditional IRA',
-      type: 'Tax-Deferred (401k/IRA)',
-      balance: 850000,
-      expectedReturn: 7.5,
-      annualContribution: 46000,
-      withdrawalPriority: 3,
-      withdrawalTaxRate: 22,
-      minWithdrawalAge: 60,
-      enabled: true,
-      color: '#f59e0b',
-    },
-    {
-      id: 'asset-roth',
-      name: 'Roth IRA / Mega Backdoor Roth',
-      type: 'Tax-Free (Roth)',
-      balance: 380000,
-      expectedReturn: 8.0,
-      annualContribution: 20000,
-      withdrawalPriority: 4,
-      withdrawalTaxRate: 0,
-      minWithdrawalAge: 60,
-      enabled: true,
-      color: '#a855f7',
-    },
-  ],
-};
+export const DEFAULT_EXPENSES: ExpenseItem[] =
+  DEFAULT_SAMPLE_PRESET.data.expenses;
+
+export const DEFAULT_PLAN_DATA: RetirementPlanData = clonePlanData(
+  DEFAULT_SAMPLE_PRESET.data
+);

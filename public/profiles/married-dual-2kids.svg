@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="md2k-sky" x1="0" y1="0" x2="0" y2="255" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="50%" stop-color="#3730a3"/>
+      <stop offset="85%" stop-color="#f59e0b" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0.88"/>
+    </linearGradient>
+    <radialGradient id="md2k-sun" cx="0.22" cy="0.56" r="0.34">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#fbbf24" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="md2k-lawn" x1="0" y1="256" x2="0" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="md2k-house" x1="180" y1="120" x2="430" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Golden hour sky -->
+  <rect width="640" height="360" fill="url(#md2k-sky)"/>
+  <rect width="640" height="360" fill="url(#md2k-sun)"/>
+
+  <!-- Warm clouds -->
+  <ellipse cx="144" cy="96" rx="70" ry="15" fill="#fde68a" fill-opacity="0.28"/>
+  <ellipse cx="486" cy="78" rx="82" ry="16" fill="#c7d2fe" fill-opacity="0.2"/>
+
+  <!-- Rolling suburban treeline -->
+  <path d="M0 248 Q160 206 320 236 Q490 202 640 236 L640 272 L0 272 Z" fill="#064e3b"/>
+
+  <!-- Green lawn & winding stone walkway -->
+  <rect x="0" y="258" width="640" height="102" fill="url(#md2k-lawn)"/>
+  <path d="M294 268 C294 294, 272 324, 246 360 L322 360 C334 324, 336 294, 332 268 Z" fill="#475569" fill-opacity="0.72"/>
+
+  <!-- Cozy two-story craftsman family home -->
+  <g>
+    <!-- Main body -->
+    <rect x="190" y="138" width="230" height="130" rx="4" fill="url(#md2k-house)"/>
+    <!-- Garage wing -->
+    <rect x="412" y="176" width="118" height="92" rx="4" fill="#1e293b"/>
+    <path d="M402 178 L472 138 L542 178 Z" fill="#0f172a"/>
+    <rect x="430" y="206" width="84" height="62" rx="4" fill="#334155" stroke="#475569" stroke-width="2"/>
+    <line x1="430" y1="226" x2="514" y2="226" stroke="#1e293b" stroke-width="2"/>
+    <line x1="430" y1="246" x2="514" y2="246" stroke="#1e293b" stroke-width="2"/>
+
+    <!-- Chimney -->
+    <rect x="224" y="88" width="24" height="52" fill="#475569"/>
+    <!-- Main gabled roof -->
+    <path d="M172 142 L305 74 L438 142 Z" fill="#0f172a"/>
+    <path d="M242 142 L305 104 L368 142 Z" fill="#1e293b"/>
+
+    <!-- Warm glowing windows -->
+    <g fill="#fde68a">
+      <rect x="214" y="156" width="42" height="34" rx="3"/>
+      <rect x="354" y="156" width="42" height="34" rx="3"/>
+      <rect x="214" y="210" width="42" height="36" rx="3"/>
+      <rect x="354" y="210" width="42" height="36" rx="3"/>
+      <rect x="288" y="152" width="34" height="30" rx="3"/>
+    </g>
+    <!-- Window crossbars -->
+    <g stroke="#334155" stroke-width="2.5">
+      <line x1="235" y1="156" x2="235" y2="190"/>
+      <line x1="214" y1="173" x2="256" y2="173"/>
+      <line x1="375" y1="156" x2="375" y2="190"/>
+      <line x1="354" y1="173" x2="396" y2="173"/>
+      <line x1="235" y1="210" x2="235" y2="246"/>
+      <line x1="375" y1="210" x2="375" y2="246"/>
+    </g>
+    <!-- Front porch & warm front door -->
+    <rect x="288" y="214" width="34" height="54" rx="3" fill="#ea580c"/>
+    <circle cx="315" cy="242" r="2.5" fill="#fef08a"/>
+    <rect x="274" y="206" width="62" height="8" rx="2" fill="#cbd5e1"/>
+  </g>
+
+  <!-- Leafy trees framing the home -->
+  <g>
+    <rect x="92" y="210" width="12" height="62" fill="#451a03"/>
+    <circle cx="98" cy="186" r="38" fill="#10b981"/>
+    <circle cx="72" cy="202" r="28" fill="#059669"/>
+    <circle cx="122" cy="204" r="26" fill="#047857"/>
+
+    <rect x="564" y="214" width="11" height="56" fill="#451a03"/>
+    <circle cx="570" cy="190" r="34" fill="#f59e0b"/>
+    <circle cx="592" cy="206" r="24" fill="#d97706"/>
+  </g>
+
+  <!-- Family of four in the front yard (2 parents + 2 kids) -->
+  <g>
+    <!-- Parent 1 -->
+    <circle cx="144" cy="250" r="10.5" fill="#f8fafc"/>
+    <path d="M131 278 C131 266, 136 262, 144 262 C152 262, 157 266, 158 278 L160 306 L128 306 Z" fill="#38bdf8"/>
+    <path d="M132 306 L134 336 L142 336 L144 310 L146 336 L154 336 L156 306 Z" fill="#0f172a"/>
+
+    <!-- Parent 2 -->
+    <circle cx="182" cy="254" r="10" fill="#f8fafc"/>
+    <path d="M170 280 C170 268, 175 265, 182 265 C189 265, 194 269, 195 280 L198 308 L166 308 Z" fill="#f43f5e"/>
+    <path d="M171 308 L174 336 L181 336 L182 312 L184 336 L191 336 L194 308 Z" fill="#0f172a"/>
+
+    <!-- Kid 1 -->
+    <circle cx="222" cy="276" r="8" fill="#f8fafc"/>
+    <path d="M212 296 C212 287, 216 285, 222 285 C228 285, 232 288, 232 296 L233 316 L211 316 Z" fill="#fbbf24"/>
+    <path d="M214 316 L216 336 L221 336 L222 320 L224 336 L229 336 L230 316 Z" fill="#0f172a"/>
+
+    <!-- Kid 2 -->
+    <circle cx="254" cy="284" r="7" fill="#f8fafc"/>
+    <path d="M246 300 C246 293, 249 291, 254 291 C259 291, 262 293, 263 300 L264 318 L244 318 Z" fill="#34d399"/>
+    <path d="M247 318 L249 336 L253 336 L254 322 L256 336 L260 336 L261 318 Z" fill="#0f172a"/>
+
+    <!-- Soccer ball on lawn -->
+    <circle cx="380" cy="322" r="10" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+    <polygon points="380,317 384,320 383,325 377,325 376,320" fill="#1e293b"/>
+  </g>
+
+  <!-- Family crossover parked on right driveway -->
+  <g>
+    <rect x="434" y="294" width="108" height="28" rx="9" fill="#6366f1"/>
+    <path d="M452 294 L468 274 L512 274 L528 294 Z" fill="#818cf8"/>
+    <path d="M460 292 L471 279 L492 279 L492 292 Z" fill="#bae6fd"/>
+    <path d="M496 292 L496 279 L510 279 L520 292 Z" fill="#bae6fd"/>
+    <circle cx="458" cy="324" r="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="3"/>
+    <circle cx="518" cy="324" r="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="3"/>
+  </g>
+</svg>

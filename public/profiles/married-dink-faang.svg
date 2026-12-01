@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="dink-sky" x1="0" y1="0" x2="0" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="38%" stop-color="#4c1d95"/>
+      <stop offset="72%" stop-color="#db2777" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <radialGradient id="dink-sun" cx="0.54" cy="0.62" r="0.34">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="40%" stop-color="#fb923c" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#db2777" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dink-ocean" x1="0" y1="215" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="dink-pool" x1="250" y1="274" x2="620" y2="346" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="dink-villa" x1="24" y1="120" x2="250" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0.6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Golden hour sunset sky -->
+  <rect width="640" height="360" fill="url(#dink-sky)"/>
+  <rect width="640" height="360" fill="url(#dink-sun)"/>
+
+  <!-- Setting sun over bay -->
+  <circle cx="348" cy="214" r="38" fill="#fef08a"/>
+
+  <!-- Distant coastal headlands -->
+  <path d="M0 218 Q130 176 260 212 L260 232 L0 232 Z" fill="#312e81" fill-opacity="0.8"/>
+  <path d="M402 216 Q520 170 640 202 L640 232 L402 232 Z" fill="#1e1b4b" fill-opacity="0.85"/>
+
+  <!-- Ocean bay & golden shimmer -->
+  <rect x="0" y="218" width="640" height="72" fill="url(#dink-ocean)"/>
+  <g fill="#fde68a" fill-opacity="0.65">
+    <rect x="312" y="226" width="72" height="4" rx="2"/>
+    <rect x="322" y="236" width="52" height="3.5" rx="2"/>
+    <rect x="330" y="246" width="36" height="3" rx="1.5"/>
+    <rect x="338" y="255" width="20" height="2.5" rx="1.2"/>
+  </g>
+
+  <!-- Distant sailboat on bay -->
+  <g>
+    <path d="M482 224 L496 224 L493 229 L485 229 Z" fill="#e2e8f0"/>
+    <path d="M489 224 L489 208 L498 222 Z" fill="#f8fafc"/>
+    <path d="M488 224 L488 212 L482 222 Z" fill="#fde68a"/>
+  </g>
+
+  <!-- Cantilevered modern glass villa (left) -->
+  <g>
+    <rect x="16" y="128" width="224" height="162" fill="#0f172a"/>
+    <rect x="8" y="114" width="256" height="16" rx="3" fill="#e2e8f0"/>
+    <!-- Floor-to-ceiling luminous glass -->
+    <rect x="32" y="136" width="194" height="134" rx="4" fill="url(#dink-villa)"/>
+    <line x1="96" y1="136" x2="96" y2="270" stroke="#1e293b" stroke-width="4"/>
+    <line x1="164" y1="136" x2="164" y2="270" stroke="#1e293b" stroke-width="4"/>
+    <!-- Subtle architectural interior furniture -->
+    <rect x="46" y="236" width="38" height="28" rx="4" fill="#7c2d12" fill-opacity="0.45"/>
+    <rect x="114" y="242" width="36" height="22" rx="4" fill="#7c2d12" fill-opacity="0.38"/>
+  </g>
+
+  <!-- Terrace & infinity pool -->
+  <path d="M0 278 L640 278 L640 360 L0 360 Z" fill="#0f172a"/>
+  <path d="M260 288 L624 288 L612 346 L246 346 Z" fill="url(#dink-pool)"/>
+  <g stroke="#bae6fd" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round">
+    <line x1="292" y1="304" x2="368" y2="304"/>
+    <line x1="436" y1="316" x2="544" y2="316"/>
+    <line x1="330" y1="330" x2="424" y2="330"/>
+  </g>
+
+  <!-- Couple standing together on terrace overlooking sunset -->
+  <g>
+    <!-- Partner 1 -->
+    <circle cx="340" cy="206" r="12" fill="#f8fafc"/>
+    <path d="M324 238 C324 224, 330 218, 340 218 C350 218, 356 225, 358 240 L360 284 L322 284 Z" fill="#6366f1"/>
+    <path d="M324 284 L328 326 L338 326 L341 290 L345 326 L355 326 L358 284 Z" fill="#020617"/>
+    <!-- Partner 2 -->
+    <circle cx="384" cy="210" r="11.5" fill="#f8fafc"/>
+    <path d="M369 240 C369 226, 376 222, 384 222 C393 222, 399 228, 401 242 L406 286 L364 286 Z" fill="#f43f5e"/>
+    <path d="M370 286 L374 326 L383 326 L386 292 L390 326 L399 326 L402 286 Z" fill="#020617"/>
+    <!-- Clinking toast glasses -->
+    <path d="M356 238 L362 224" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M370 238 L364 224" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="363" cy="218" r="3" fill="#fef08a"/>
+  </g>
+
+  <!-- Coastal cypress & palm silhouettes (right) -->
+  <g fill="#090d16">
+    <path d="M566 286 Q574 202 586 154 Q598 202 606 286 Z"/>
+    <path d="M598 286 Q606 220 616 180 Q626 220 634 286 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="se-sky" x1="0" y1="0" x2="0" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="48%" stop-color="#1e293b"/>
+      <stop offset="78%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.72"/>
+    </linearGradient>
+    <radialGradient id="se-sun" cx="0.74" cy="0.54" r="0.34">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#fb923c" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="se-lamp-glow" cx="0.22" cy="0.58" r="0.32">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="se-wall" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="se-desk" x1="0" y1="255" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="se-screen" x1="250" y1="168" x2="405" y2="255" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="se-chart-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="se-window-clip">
+      <rect x="44" y="26" width="552" height="222" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- Interior room wall -->
+  <rect width="640" height="360" fill="url(#se-wall)"/>
+
+  <!-- Panoramic city apartment window -->
+  <g clip-path="url(#se-window-clip)">
+    <rect x="44" y="26" width="552" height="222" fill="url(#se-sky)"/>
+    <rect x="44" y="26" width="552" height="222" fill="url(#se-sun)"/>
+
+    <!-- Soft morning clouds -->
+    <ellipse cx="185" cy="90" rx="76" ry="14" fill="#94a3b8" fill-opacity="0.18"/>
+    <ellipse cx="220" cy="86" rx="48" ry="11" fill="#fde68a" fill-opacity="0.16"/>
+    <ellipse cx="470" cy="76" rx="84" ry="13" fill="#fed7aa" fill-opacity="0.22"/>
+
+    <!-- Distant city skyline -->
+    <g fill="#1e293b" fill-opacity="0.72">
+      <rect x="52" y="140" width="38" height="115"/>
+      <rect x="96" y="114" width="46" height="141"/>
+      <rect x="148" y="132" width="34" height="123"/>
+      <rect x="190" y="96" width="52" height="159"/>
+      <rect x="252" y="128" width="40" height="127"/>
+      <rect x="302" y="106" width="48" height="149"/>
+      <rect x="358" y="136" width="38" height="119"/>
+      <rect x="404" y="118" width="44" height="137"/>
+      <rect x="458" y="145" width="36" height="110"/>
+      <rect x="502" y="104" width="52" height="151"/>
+      <rect x="560" y="130" width="42" height="125"/>
+    </g>
+
+    <!-- Midground modern skyscrapers -->
+    <g fill="#0f172a">
+      <rect x="68" y="168" width="48" height="88"/>
+      <rect x="128" y="148" width="56" height="108"/>
+      <rect x="218" y="160" width="44" height="96"/>
+      <rect x="382" y="152" width="58" height="104"/>
+      <rect x="468" y="164" width="48" height="92"/>
+      <rect x="530" y="142" width="58" height="114"/>
+    </g>
+
+    <!-- Lit city tower windows -->
+    <g fill="#fde68a" fill-opacity="0.65">
+      <rect x="138" y="162" width="7" height="5" rx="1"/>
+      <rect x="150" y="162" width="7" height="5" rx="1"/>
+      <rect x="164" y="162" width="7" height="5" rx="1"/>
+      <rect x="138" y="176" width="7" height="5" rx="1"/>
+      <rect x="164" y="176" width="7" height="5" rx="1"/>
+      <rect x="150" y="190" width="7" height="5" rx="1"/>
+      <rect x="394" y="166" width="8" height="5" rx="1"/>
+      <rect x="410" y="166" width="8" height="5" rx="1"/>
+      <rect x="424" y="166" width="8" height="5" rx="1"/>
+      <rect x="394" y="182" width="8" height="5" rx="1"/>
+      <rect x="424" y="182" width="8" height="5" rx="1"/>
+      <rect x="542" y="158" width="8" height="5" rx="1"/>
+      <rect x="558" y="158" width="8" height="5" rx="1"/>
+      <rect x="542" y="174" width="8" height="5" rx="1"/>
+      <rect x="558" y="190" width="8" height="5" rx="1"/>
+    </g>
+
+    <!-- Sunrise reflection glow -->
+    <circle cx="472" cy="186" r="24" fill="#fef3c7" fill-opacity="0.9"/>
+  </g>
+
+  <!-- Window frame mullions -->
+  <rect x="44" y="26" width="552" height="222" rx="14" stroke="#334155" stroke-width="5"/>
+  <line x1="228" y1="26" x2="228" y2="248" stroke="#1e293b" stroke-width="4"/>
+  <line x1="412" y1="26" x2="412" y2="248" stroke="#1e293b" stroke-width="4"/>
+
+  <!-- Warm lamp ambience -->
+  <rect width="640" height="360" fill="url(#se-lamp-glow)"/>
+
+  <!-- Desk surface -->
+  <path d="M0 264 L640 264 L640 360 L0 360 Z" fill="url(#se-desk)"/>
+  <rect x="0" y="260" width="640" height="8" fill="#475569"/>
+
+  <!-- Modern architect desk lamp (left) -->
+  <g>
+    <ellipse cx="116" cy="274" rx="28" ry="6" fill="#0f172a"/>
+    <rect x="102" y="266" width="28" height="8" rx="4" fill="#64748b"/>
+    <path d="M116 266 L94 208 L142 162" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="94" cy="208" r="5" fill="#cbd5e1"/>
+    <path d="M132 152 L168 172 L154 188 L124 170 Z" fill="#f59e0b"/>
+    <ellipse cx="145" cy="182" rx="16" ry="5" transform="rotate(28 145 182)" fill="#fef08a"/>
+  </g>
+
+  <!-- Laptop with growing savings chart -->
+  <g>
+    <!-- Soft shadow -->
+    <ellipse cx="328" cy="284" rx="112" ry="10" fill="#020617" fill-opacity="0.45"/>
+    <!-- Lid -->
+    <rect x="244" y="160" width="168" height="106" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
+    <rect x="252" y="168" width="152" height="90" rx="5" fill="url(#se-screen)"/>
+    <!-- Chart grid -->
+    <g stroke="#10b981" stroke-opacity="0.18" stroke-width="1">
+      <line x1="264" y1="186" x2="392" y2="186"/>
+      <line x1="264" y1="208" x2="392" y2="208"/>
+      <line x1="264" y1="230" x2="392" y2="230"/>
+    </g>
+    <!-- Upward growth curve -->
+    <path d="M264 242 C286 238, 304 226, 326 214 C348 202, 368 188, 390 176 L390 248 L264 248 Z" fill="url(#se-chart-fill)"/>
+    <path d="M264 242 C286 238, 304 226, 326 214 C348 202, 368 188, 390 176" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="390" cy="176" r="5" fill="#6ee7b7"/>
+    <!-- Laptop base -->
+    <path d="M222 266 L434 266 L448 282 L208 282 Z" fill="#94a3b8"/>
+    <rect x="304" y="269" width="48" height="4" rx="2" fill="#475569"/>
+  </g>
+
+  <!-- Coffee mug -->
+  <g>
+    <rect x="170" y="244" width="32" height="34" rx="6" fill="#f8fafc"/>
+    <path d="M202 251 C213 251, 213 270, 202 270" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="170" y="253" width="32" height="8" fill="#10b981"/>
+    <!-- Steam wisps -->
+    <path d="M180 236 C177 228, 184 224, 181 216" stroke="#e2e8f0" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M192 238 C189 230, 196 226, 193 218" stroke="#e2e8f0" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Potted growing sprout / monstera plant (right) -->
+  <g>
+    <ellipse cx="526" cy="284" rx="34" ry="7" fill="#020617" fill-opacity="0.4"/>
+    <!-- Stems & leaves -->
+    <path d="M524 236 C512 206, 488 190, 474 176" stroke="#059669" stroke-width="4" stroke-linecap="round"/>
+    <path d="M526 236 C526 202, 522 174, 530 144" stroke="#10b981" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M530 236 C546 210, 566 196, 582 184" stroke="#059669" stroke-width="4" stroke-linecap="round"/>
+    <!-- Leaves -->
+    <ellipse cx="478" cy="176" rx="26" ry="13" transform="rotate(-24 478 176)" fill="#10b981"/>
+    <ellipse cx="534" cy="144" rx="20" ry="30" transform="rotate(12 534 144)" fill="#34d399"/>
+    <ellipse cx="576" cy="184" rx="25" ry="13" transform="rotate(20 576 184)" fill="#10b981"/>
+    <ellipse cx="508" cy="196" rx="18" ry="10" transform="rotate(-42 508 196)" fill="#059669"/>
+    <!-- Terracotta pot -->
+    <path d="M498 234 L554 234 L546 282 L506 282 Z" fill="#ea580c"/>
+    <rect x="494" y="226" width="64" height="11" rx="4" fill="#fb923c"/>
+  </g>
+
+  <!-- Stack of notebooks -->
+  <g>
+    <rect x="52" y="294" width="108" height="12" rx="3" fill="#4f46e5"/>
+    <rect x="58" y="306" width="114" height="12" rx="3" fill="#0ea5e9"/>
+  </g>
+</svg>

@@ -9,14 +9,23 @@ import {
   RotateCcw,
   Check,
   FileJson,
-  Share2,
-  Sparkles,
+  Users,
+  ChevronDown,
   Sun,
   Moon,
 } from 'lucide-react';
 import { useTheme } from './ThemeContext';
-import { RetirementPlanData } from './types';
-import { DEFAULT_PLAN_DATA } from './defaultData';
+import { RetirementPlanData, SampleProfilePreset } from './types';
+import {
+  DEFAULT_PLAN_DATA,
+  DEFAULT_SAMPLE_PROFILE_ID,
+} from './defaultData';
+import {
+  SAMPLE_PROFILES,
+  clonePlanData,
+  getSampleProfileSummary,
+  isPlanModifiedFromPresets,
+} from './sampleProfiles';
 import {
   simulateRetirementPlan,
   normalizeImportedJson,
@@ -26,28 +35,24 @@ import { ExpensesSection } from './components/ExpensesSection';
 import { AssetsAndIncomeSection } from './components/AssetsAndIncomeSection';
 import { ComparisonGraphsSection } from './components/ComparisonGraphsSection';
 import { InflationHistoryModal } from './components/InflationHistoryModal';
-import { ViralShareModal } from './components/ViralShareModal';
+import { SampleProfileConfirmModal } from './components/SampleProfileConfirmModal';
 import {
-  WhenFireHeroBanner,
-  WebsiteBottomSections,
+  WhenFireLandingPage,
   SimulatorSection,
 } from './components/WebsiteSections';
 
-const STORAGE_KEY = 'fatfire_retirement_plan_v1';
+const STORAGE_KEY = 'whenfire_retirement_plan_v2';
+const ACTIVE_PRESET_KEY = 'whenfire_active_preset_v2';
 
 type ActiveView = 'welcome' | SimulatorSection;
 
 function getInitialView(): ActiveView {
-  if (typeof window === 'undefined') return 'dashboard';
-  const params = new URLSearchParams(window.location.search);
-  if (params.has('share')) return 'welcome';
+  if (typeof window === 'undefined') return 'welcome';
   const hash = window.location.hash.replace('#', '');
-  if (hash === 'welcome' || hash === 'pricing') {
-    return 'welcome';
-  }
+  if (hash === 'dashboard' || hash === 'simulator') return 'dashboard';
   if (hash === 'expenses') return 'expenses';
   if (hash === 'assets-income' || hash === 'assets') return 'assets-income';
-  return 'dashboard';
+  return 'welcome';
 }
 
 export const App: React.FC = () => {
@@ -61,7 +66,22 @@ export const App: React.FC = () => {
     } catch {
       // Fallback to default
     }
-    return DEFAULT_PLAN_DATA;
+    return clonePlanData(DEFAULT_PLAN_DATA);
+  });
+
+  const [activePresetId, setActivePresetId] = useState<string | null>(() => {
+    try {
+      const savedPreset = localStorage.getItem(ACTIVE_PRESET_KEY);
+      if (savedPreset !== null) {
+        return savedPreset || null;
+      }
+      if (localStorage.getItem(STORAGE_KEY)) {
+        return null;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return DEFAULT_SAMPLE_PROFILE_ID;
   });
 
   const [activeView, setActiveView] = useState<ActiveView>(getInitialView);
@@ -72,9 +92,14 @@ export const App: React.FC = () => {
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [customFilename, setCustomFilename] = useState<string>('retirement-plan.json');
   const [showSaveMenu, setShowSaveMenu] = useState<boolean>(false);
+  const [showSampleMenu, setShowSampleMenu] = useState<boolean>(false);
   const [showInflationModal, setShowInflationModal] = useState<boolean>(false);
-  const [showShareModal, setShowShareModal] = useState<boolean>(false);
+  const [pendingPreset, setPendingPreset] = useState<SampleProfilePreset | null>(
+    null
+  );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const saveMenuRef = useRef<HTMLDivElement | null>(null);
+  const sampleMenuRef = useRef<HTMLDivElement | null>(null);
 
   const openSimulatorSection = (section: SimulatorSection) => {
     setLastSimulatorTab(section);
@@ -82,15 +107,9 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openWelcomePage = (anchorId?: string) => {
+  const openWelcomePage = () => {
     setActiveView('welcome');
-    if (anchorId) {
-      setTimeout(() => {
-        document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -100,6 +119,28 @@ export const App: React.FC = () => {
       // Ignore storage quota errors
     }
   }, [planData]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_PRESET_KEY, activePresetId || '');
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activePresetId]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (saveMenuRef.current && !saveMenuRef.current.contains(target)) {
+        setShowSaveMenu(false);
+      }
+      if (sampleMenuRef.current && !sampleMenuRef.current.contains(target)) {
+        setShowSampleMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const simulationResults = useMemo(
     () => simulateRetirementPlan(planData),
@@ -114,21 +155,34 @@ export const App: React.FC = () => {
     [planData.assets]
   );
 
-  const totalCurrentNetIncome = useMemo(
-    () =>
-      planData.incomes
-        .filter(
-          (i) =>
-            i.enabled &&
-            planData.assumptions.currentAge >= i.startAge &&
-            planData.assumptions.currentAge <= i.endAge
-        )
-        .reduce(
-          (sum, i) => sum + i.annualAmount * (1 - i.effectiveTaxRate / 100),
-          0
-        ),
-    [planData.incomes, planData.assumptions.currentAge]
+  const isPlanModified = useMemo(
+    () => isPlanModifiedFromPresets(planData, activePresetId),
+    [planData, activePresetId]
   );
+
+  const applyPresetDirectly = (preset: SampleProfilePreset) => {
+    setPlanData(clonePlanData(preset.data));
+    setActivePresetId(preset.id);
+    setPendingPreset(null);
+    openSimulatorSection('dashboard');
+    setSaveStatus(`Loaded "${preset.title}"`);
+    setTimeout(() => setSaveStatus(null), 3500);
+  };
+
+  const handleRequestLoadPreset = (preset: SampleProfilePreset) => {
+    setShowSampleMenu(false);
+    setShowSaveMenu(false);
+    if (!isPlanModified) {
+      applyPresetDirectly(preset);
+      return;
+    }
+    setPendingPreset(preset);
+  };
+
+  const handleConfirmLoadPreset = () => {
+    if (!pendingPreset) return;
+    applyPresetDirectly(pendingPreset);
+  };
 
   const handleSaveToWorkspaceJson = async (filenameToSave = customFilename) => {
     try {
@@ -142,7 +196,7 @@ export const App: React.FC = () => {
       });
       if (res.ok) {
         const result = await res.json();
-        setSaveStatus(`Saved to ${result.savedTo} & expenses.json`);
+        setSaveStatus(`Saved to ${result.savedTo}`);
       } else {
         handleDownloadJson(filenameToSave, planData);
         setSaveStatus(`Downloaded ${filenameToSave}`);
@@ -210,6 +264,7 @@ export const App: React.FC = () => {
         const parsed = JSON.parse(String(event.target?.result || '{}'));
         const normalized = normalizeImportedJson(parsed, planData);
         setPlanData(normalized);
+        setActivePresetId(null);
         setSaveStatus(`Loaded ${file.name}`);
         setTimeout(() => setSaveStatus(null), 3500);
       } catch (err) {
@@ -225,10 +280,16 @@ export const App: React.FC = () => {
   };
 
   const handleResetDefaults = () => {
-    setPlanData(DEFAULT_PLAN_DATA);
-    localStorage.removeItem(STORAGE_KEY);
-    setSaveStatus('Reset to spreadsheet defaults');
-    setTimeout(() => setSaveStatus(null), 3000);
+    const targetPreset =
+      SAMPLE_PROFILES.find((p) => p.id === activePresetId) ||
+      SAMPLE_PROFILES.find((p) => p.id === DEFAULT_SAMPLE_PROFILE_ID) ||
+      SAMPLE_PROFILES[0];
+    if (!isPlanModified) {
+      setSaveStatus('Already at sample profile defaults');
+      setTimeout(() => setSaveStatus(null), 3000);
+      return;
+    }
+    handleRequestLoadPreset(targetPreset);
   };
 
   const { assumptions } = planData;
@@ -243,22 +304,16 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => openWelcomePage()}
               className="flex items-center gap-2.5 text-left group cursor-pointer"
-              title="Go to Welcome & Overview"
+              title="Go to Welcome"
             >
               <img
                 src={`${import.meta.env.BASE_URL}logo-whenfire.svg`}
                 alt="whenFIRE.fyi logo"
                 className="w-9 h-9 rounded-xl shadow-lg shadow-indigo-950/60"
               />
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold tracking-tight text-white group-hover:text-indigo-200 transition">
-                  whenFIRE<span className="text-orange-400">.fyi</span>
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
-                  <Sparkles className="w-3 h-3" />
-                  Free Forever
-                </span>
-              </div>
+              <h1 className="text-lg font-extrabold tracking-tight text-white group-hover:text-indigo-200 transition">
+                whenFIRE<span className="text-orange-400">.fyi</span>
+              </h1>
             </button>
 
             <nav className="flex items-center gap-1 text-xs font-medium">
@@ -284,19 +339,11 @@ export const App: React.FC = () => {
               >
                 Simulator
               </button>
-              <button
-                type="button"
-                onClick={() => openWelcomePage('pricing')}
-                className="hidden lg:inline-flex px-3 py-1.5 rounded-lg text-emerald-300/90 hover:text-emerald-200 hover:bg-slate-900 font-semibold transition cursor-pointer"
-              >
-                Pricing
-              </button>
             </nav>
           </div>
 
-          {/* Share + Save / Export / Load JSON Controls */}
+          {/* Sample Profiles + Save / Export / Load JSON Controls */}
           <div className="flex items-center gap-2 flex-wrap relative">
-
             {saveStatus && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-medium">
                 <Check className="w-3.5 h-3.5" />
@@ -304,18 +351,95 @@ export const App: React.FC = () => {
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={() => setShowShareModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600 hover:opacity-95 text-white text-xs font-bold transition shadow-md shadow-rose-950/50 cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              Share My FIRE Card
-            </button>
-
-            <div className="relative">
+            <div className="relative" ref={sampleMenuRef}>
               <button
-                onClick={() => setShowSaveMenu(!showSaveMenu)}
+                type="button"
+                onClick={() => {
+                  setShowSampleMenu((prev) => !prev);
+                  setShowSaveMenu(false);
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Sample Profiles</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              {showSampleMenu && (
+                <div className="absolute right-0 mt-2 w-88 sm:w-96 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-3 z-50 space-y-2">
+                  <div className="px-2 pt-1 pb-2 border-b border-slate-800">
+                    <div className="text-xs font-bold text-white">
+                      Load a Sample Profile
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Each preset includes Frugal, Moderate &amp; FatFIRE spending
+                      tiers. Confirmation is only asked if you have updated values.
+                    </p>
+                  </div>
+                  <div className="space-y-1.5 max-h-[65vh] overflow-y-auto">
+                    {SAMPLE_PROFILES.map((preset) => {
+                      const summary = getSampleProfileSummary(preset);
+                      const isActive = activePresetId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleRequestLoadPreset(preset)}
+                          className={`w-full text-left p-2 rounded-xl border transition cursor-pointer flex items-center gap-3 ${
+                            isActive
+                              ? 'bg-indigo-950/50 border-indigo-500/50'
+                              : 'bg-slate-950/80 hover:bg-slate-800/80 border-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          <img
+                            src={`${import.meta.env.BASE_URL}${preset.image}`}
+                            alt={preset.imageAlt}
+                            className="w-16 h-11 rounded-lg object-cover border border-slate-800 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-white truncate">
+                                {preset.title}
+                              </span>
+                              {isActive && (
+                                <span className="text-[10px] font-semibold text-emerald-300 shrink-0">
+                                  {isPlanModified ? 'Customized' : 'Active'}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                              {preset.subtitle}
+                            </div>
+                            <div className="flex items-center gap-3 text-[10px] font-mono text-slate-400 mt-1">
+                              <span>
+                                Portfolio:{' '}
+                                <strong className="text-emerald-400">
+                                  {formatCurrency(summary.totalAssets)}
+                                </strong>
+                              </span>
+                              <span>
+                                Income:{' '}
+                                <strong className="text-sky-400">
+                                  {formatCurrency(summary.annualGrossIncome)}
+                                </strong>
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="relative" ref={saveMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSaveMenu((prev) => !prev);
+                  setShowSampleMenu(false);
+                }}
                 className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-md shadow-indigo-950/50 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
@@ -338,21 +462,31 @@ export const App: React.FC = () => {
                       className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
                     />
                   </div>
+                  {import.meta.env.DEV && (
+                    <button
+                      type="button"
+                      onClick={() => handleSaveToWorkspaceJson(customFilename)}
+                      className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      Save Locally ({customFilename})
+                    </button>
+                  )}
                   <button
-                    onClick={() => handleSaveToWorkspaceJson(customFilename)}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    Save to Workspace ({customFilename} & expenses.json)
-                  </button>
-                  <button
-                    onClick={() => handleDownloadJson(customFilename, planData)}
+                    type="button"
+                    onClick={() => {
+                      handleDownloadJson(customFilename, planData);
+                      setSaveStatus(`Downloaded ${customFilename}`);
+                      setTimeout(() => setSaveStatus(null), 3000);
+                      setShowSaveMenu(false);
+                    }}
                     className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download Full Plan JSON
                   </button>
                   <button
+                    type="button"
                     onClick={handleExportExpensesOnly}
                     className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
                   >
@@ -371,6 +505,7 @@ export const App: React.FC = () => {
               className="hidden"
             />
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
             >
@@ -379,8 +514,9 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              type="button"
               onClick={handleResetDefaults}
-              title="Reset to spreadsheet default values"
+              title="Reset to sample profile defaults"
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white text-xs transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -401,6 +537,7 @@ export const App: React.FC = () => {
                 </>
               ) : (
                 <>
+          isPlanModified={isPlanModified}
                   <Moon className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="hidden sm:inline">Dark</span>
                 </>
@@ -411,24 +548,12 @@ export const App: React.FC = () => {
       </header>
 
       {activeView === 'welcome' ? (
-        <div className="flex-1 flex flex-col">
-          {/* WHENFIRE.FYI WELCOME & OVERVIEW PAGE */}
-          <WhenFireHeroBanner
-            results={simulationResults}
-            assumptions={assumptions}
-            profileCount={planData.profiles.length}
-            totalCurrentAssets={totalCurrentAssets}
-            totalCurrentNetIncome={totalCurrentNetIncome}
-            onOpenShareModal={() => setShowShareModal(true)}
-            onNavigateSection={(section) => openSimulatorSection(section)}
-          />
-
-          {/* FEATURES, FREE FOREVER PRICING & FOOTER — WELCOME PAGE ONLY */}
-          <WebsiteBottomSections
-            onOpenShareModal={() => setShowShareModal(true)}
-            onJumpToTop={() => openSimulatorSection('dashboard')}
-          />
-        </div>
+        <WhenFireLandingPage
+          activePresetId={activePresetId}
+          isPlanModified={isPlanModified}
+          onSelectSampleProfile={handleRequestLoadPreset}
+          onOpenSimulator={(section) => openSimulatorSection(section)}
+        />
       ) : (
         <>
           {/* GLOBAL ASSUMPTIONS & DEDICATED 3-TAB BAR */}
@@ -765,12 +890,11 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showShareModal && (
-        <ViralShareModal
-          results={simulationResults}
-          assumptions={assumptions}
-          totalCurrentAssets={totalCurrentAssets}
-          onClose={() => setShowShareModal(false)}
+      {pendingPreset && (
+        <SampleProfileConfirmModal
+          preset={pendingPreset}
+          onConfirm={handleConfirmLoadPreset}
+          onCancel={() => setPendingPreset(null)}
         />
       )}
     </div>

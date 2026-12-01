@@ -90,6 +90,19 @@ export interface RetirementPlanData {
   assets: AssetSource[];
 }
 
+export interface SampleProfilePreset {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  householdTag: string;
+  savingsTag: string;
+  image: string;
+  imageAlt: string;
+  highlights: string[];
+  data: RetirementPlanData;
+}
+
 export interface YearlySimulationPoint {
   age: number;
   year: number;

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="ms2k-sky" x1="0" y1="0" x2="0" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f2937"/>
+      <stop offset="52%" stop-color="#115e59"/>
+      <stop offset="86%" stop-color="#5eead4" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0.8"/>
+    </linearGradient>
+    <radialGradient id="ms2k-sun" cx="0.78" cy="0.34" r="0.32">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#fbbf24" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ms2k-meadow" x1="0" y1="242" x2="0" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Peaceful morning sky -->
+  <rect width="640" height="360" fill="url(#ms2k-sky)"/>
+  <rect width="640" height="360" fill="url(#ms2k-sun)"/>
+
+  <!-- Morning sun & gentle clouds -->
+  <circle cx="502" cy="108" r="28" fill="#fef3c7" fill-opacity="0.95"/>
+  <ellipse cx="176" cy="80" rx="68" ry="14" fill="#f0fdfa" fill-opacity="0.22"/>
+  <ellipse cx="364" cy="64" rx="58" ry="12" fill="#f0fdfa" fill-opacity="0.18"/>
+
+  <!-- Rolling green hills -->
+  <path d="M0 242 Q150 190 320 226 Q485 186 640 224 L640 264 L0 264 Z" fill="#065f46"/>
+
+  <!-- Meadow ground -->
+  <rect x="0" y="246" width="640" height="114" fill="url(#ms2k-meadow)"/>
+
+  <!-- Cozy MCOL cottage with solar panels -->
+  <g>
+    <!-- Cottage walls -->
+    <rect x="86" y="164" width="186" height="98" rx="4" fill="#f1f5f9"/>
+    <!-- Warm terracotta roof -->
+    <path d="M68 168 L179 102 L290 168 Z" fill="#c2410c"/>
+    <!-- Solar panels on roof (frugal energy independence) -->
+    <polygon points="184,116 244,151 224,162 164,127" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+    <line x1="194" y1="122" x2="174" y2="133" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.2"/>
+    <line x1="214" y1="134" x2="194" y2="145" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.2"/>
+    <line x1="234" y1="145" x2="214" y2="156" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.2"/>
+
+    <!-- Warm cottage windows & door -->
+    <rect x="108" y="188" width="38" height="34" rx="3" fill="#fde68a" stroke="#334155" stroke-width="2.5"/>
+    <line x1="127" y1="188" x2="127" y2="222" stroke="#334155" stroke-width="2"/>
+    <line x1="108" y1="205" x2="146" y2="205" stroke="#334155" stroke-width="2"/>
+
+    <rect x="212" y="188" width="38" height="34" rx="3" fill="#fde68a" stroke="#334155" stroke-width="2.5"/>
+    <line x1="231" y1="188" x2="231" y2="222" stroke="#334155" stroke-width="2"/>
+    <line x1="212" y1="205" x2="250" y2="205" stroke="#334155" stroke-width="2"/>
+
+    <rect x="164" y="206" width="30" height="56" rx="14" fill="#0d9488"/>
+    <circle cx="187" cy="236" r="2.5" fill="#fef08a"/>
+  </g>
+
+  <!-- Orchard tree on the left -->
+  <g>
+    <rect x="40" y="204" width="10" height="58" fill="#78350f"/>
+    <circle cx="46" cy="184" r="32" fill="#22c55e"/>
+    <circle cx="24" cy="196" r="22" fill="#16a34a"/>
+    <circle cx="64" cy="198" r="20" fill="#15803d"/>
+    <!-- Little apples -->
+    <circle cx="38" cy="180" r="3.5" fill="#f43f5e"/>
+    <circle cx="56" cy="176" r="3.5" fill="#f43f5e"/>
+    <circle cx="48" cy="196" r="3.5" fill="#f43f5e"/>
+  </g>
+
+  <!-- Raised backyard vegetable garden beds (right) -->
+  <g>
+    <rect x="412" y="286" width="184" height="32" rx="4" fill="#92400e"/>
+    <rect x="412" y="282" width="184" height="8" rx="2" fill="#b45309"/>
+    <!-- Lush garden plants -->
+    <circle cx="438" cy="276" r="14" fill="#34d399"/>
+    <circle cx="468" cy="272" r="16" fill="#10b981"/>
+    <circle cx="502" cy="276" r="14" fill="#4ade80"/>
+    <circle cx="536" cy="272" r="16" fill="#22c55e"/>
+    <circle cx="570" cy="276" r="14" fill="#10b981"/>
+    <!-- Tomatoes / flowers -->
+    <circle cx="466" cy="269" r="3.5" fill="#fb7185"/>
+    <circle cx="538" cy="268" r="3.5" fill="#fbbf24"/>
+    <circle cx="568" cy="274" r="3.5" fill="#fb7185"/>
+  </g>
+
+  <!-- Family of four enjoying backyard garden & bicycle -->
+  <g>
+    <!-- Parent 1 -->
+    <circle cx="316" cy="242" r="10.5" fill="#f8fafc"/>
+    <path d="M304 270 C304 258, 309 254, 316 254 C324 254, 329 258, 330 270 L332 298 L302 298 Z" fill="#14b8a6"/>
+    <path d="M305 298 L308 328 L315 328 L316 302 L318 328 L325 328 L328 298 Z" fill="#0f172a"/>
+
+    <!-- Parent 2 -->
+    <circle cx="354" cy="246" r="10" fill="#f8fafc"/>
+    <path d="M342 272 C342 260, 347 257, 354 257 C361 257, 366 261, 367 272 L370 300 L339 300 Z" fill="#f59e0b"/>
+    <path d="M344 300 L347 328 L353 328 L354 304 L356 328 L363 328 L365 300 Z" fill="#0f172a"/>
+
+    <!-- Kid 1 watering garden -->
+    <circle cx="394" cy="270" r="8" fill="#f8fafc"/>
+    <path d="M385 289 C385 281, 389 279, 394 279 C400 279, 403 282, 404 289 L405 308 L384 308 Z" fill="#38bdf8"/>
+    <path d="M387 308 L389 328 L393 328 L394 312 L396 328 L400 328 L402 308 Z" fill="#0f172a"/>
+
+    <!-- Kid 2 -->
+    <circle cx="278" cy="276" r="7.5" fill="#f8fafc"/>
+    <path d="M270 293 C270 286, 273 284, 278 284 C283 284, 286 287, 287 293 L288 310 L269 310 Z" fill="#fb7185"/>
+    <path d="M272 310 L273 328 L277 328 L278 314 L280 328 L284 328 L285 310 Z" fill="#0f172a"/>
+
+    <!-- Family bicycle leaning nearby -->
+    <circle cx="152" cy="316" r="15" stroke="#e2e8f0" stroke-width="3"/>
+    <circle cx="204" cy="316" r="15" stroke="#e2e8f0" stroke-width="3"/>
+    <path d="M152 316 L174 294 L196 294 L178 316 Z" stroke="#2dd4bf" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M196 294 L204 316 M192 284 L200 284 L196 294" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Subtle wooden fence in background -->
+  <g stroke="#cbd5e1" stroke-opacity="0.35" stroke-width="3">
+    <line x1="274" y1="238" x2="640" y2="238"/>
+    <line x1="274" y1="252" x2="640" y2="252"/>
+  </g>
+</svg>
