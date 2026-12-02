@@ -15,6 +15,7 @@ import {
   PlanAssumptions,
 } from '../types';
 import { formatCurrency, formatCurrencyDecimal } from '../simulation';
+import { trackEvent, sanitizeProfileLabel } from '../analytics';
 
 interface FireAgeExplanationModalProps {
   result: ProfileSimulationResult;
@@ -229,7 +230,15 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
 
             <button
               type="button"
-              onClick={() => setShowSummary((prev) => !prev)}
+              onClick={() => {
+                const next = !showSummary;
+                setShowSummary(next);
+                trackEvent('fire_explanation_action', {
+                  action: 'toggle_summary',
+                  show_summary: next,
+                  profile_tier: sanitizeProfileLabel(profile.name),
+                });
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition cursor-pointer"
               title={showSummary ? 'Collapse formula summary to maximize table space' : 'Expand formula summary'}
             >
@@ -524,7 +533,14 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                 {highlightAge !== null && (
                   <button
                     type="button"
-                    onClick={handleJumpToMilestone}
+                    onClick={() => {
+                      trackEvent('fire_explanation_action', {
+                        action: 'jump_to_milestone',
+                        fire_reached: fireAgeReached !== null,
+                        profile_tier: sanitizeProfileLabel(profile.name),
+                      });
+                      handleJumpToMilestone();
+                    }}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                       fireAgeReached !== null
                         ? 'bg-emerald-950/70 hover:bg-emerald-950 border-emerald-500/40 text-emerald-300'
@@ -541,7 +557,14 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                 <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
                   <button
                     type="button"
-                    onClick={() => setShowAllYears(true)}
+                    onClick={() => {
+                      setShowAllYears(true);
+                      trackEvent('fire_explanation_action', {
+                        action: 'set_year_range',
+                        range: 'all_years',
+                        profile_tier: sanitizeProfileLabel(profile.name),
+                      });
+                    }}
                     className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                       showAllYears
                         ? 'bg-indigo-600 text-white shadow-sm'
@@ -552,7 +575,14 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowAllYears(false)}
+                    onClick={() => {
+                      setShowAllYears(false);
+                      trackEvent('fire_explanation_action', {
+                        action: 'set_year_range',
+                        range: 'milestone_window',
+                        profile_tier: sanitizeProfileLabel(profile.name),
+                      });
+                    }}
                     className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                       !showAllYears
                         ? 'bg-indigo-600 text-white shadow-sm'

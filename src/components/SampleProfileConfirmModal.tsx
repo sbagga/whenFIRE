@@ -7,7 +7,7 @@ import { formatCurrency } from '../simulation';
 interface SampleProfileConfirmModalProps {
   preset: SampleProfilePreset;
   onConfirm: () => void;
-  onCancel: () => void;
+  onCancel: (method?: 'escape' | 'backdrop' | 'close_button' | 'cancel_button') => void;
 }
 
 export const SampleProfileConfirmModal: React.FC<
@@ -15,7 +15,7 @@ export const SampleProfileConfirmModal: React.FC<
 > = ({ preset, onConfirm, onCancel }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') onCancel('escape');
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -32,7 +32,7 @@ export const SampleProfileConfirmModal: React.FC<
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
-      onClick={onCancel}
+      onClick={() => onCancel('backdrop')}
       role="dialog"
       aria-modal="true"
       aria-labelledby="sample-profile-confirm-title"
@@ -61,7 +61,7 @@ export const SampleProfileConfirmModal: React.FC<
           </div>
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() => onCancel('close_button')}
             aria-label="Close confirmation dialog"
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
           >
@@ -156,7 +156,7 @@ export const SampleProfileConfirmModal: React.FC<
         <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() => onCancel('cancel_button')}
             className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
           >
             Cancel &amp; Keep Current Values

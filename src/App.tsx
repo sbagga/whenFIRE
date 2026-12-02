@@ -40,6 +40,14 @@ import {
   WhenFireLandingPage,
   SimulatorSection,
 } from './components/WebsiteSections';
+import {
+  trackEvent,
+  trackPageView,
+  trackDebouncedEvent,
+  bucketAge,
+  bucketCurrency,
+  bucketRate,
+} from './analytics';
 
 const STORAGE_KEY = 'whenfire_retirement_plan_v2';
 const ACTIVE_PRESET_KEY = 'whenfire_active_preset_v2';
@@ -94,23 +102,61 @@ export const App: React.FC = () => {
   const [showSaveMenu, setShowSaveMenu] = useState<boolean>(false);
   const [showSampleMenu, setShowSampleMenu] = useState<boolean>(false);
   const [showInflationModal, setShowInflationModal] = useState<boolean>(false);
-  const [pendingPreset, setPendingPreset] = useState<SampleProfilePreset | null>(
-    null
-  );
+  const [pendingPreset, setPendingPreset] = useState<{
+    preset: SampleProfilePreset;
+    source: 'landing_tile' | 'header_menu' | 'reset_button';
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveMenuRef = useRef<HTMLDivElement | null>(null);
   const sampleMenuRef = useRef<HTMLDivElement | null>(null);
+  const hasTrackedFirstCustomEdit = useRef<boolean>(false);
 
-  const openSimulatorSection = (section: SimulatorSection) => {
+  const simulationResults = useMemo(
+    () => simulateRetirementPlan(planData),
+    [planData]
+  );
+
+  const totalCurrentAssets = useMemo(
+    () =>
+      planData.assets
+        .filter((a) => a.enabled)
+        .reduce((sum, a) => sum + a.balance, 0),
+    [planData.assets]
+  );
+
+  const isPlanModified = useMemo(
+    () => isPlanModifiedFromPresets(planData, activePresetId),
+    [planData, activePresetId]
+  );
+
+  const openSimulatorSection = (section: SimulatorSection, source = 'tab_bar') => {
     setLastSimulatorTab(section);
     setActiveView(section);
+    trackEvent('simulator_tab_select', {
+      tab_name: section,
+      source,
+      active_preset: activePresetId || 'custom',
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openWelcomePage = () => {
+  const openWelcomePage = (source = 'header_nav') => {
     setActiveView('welcome');
+    trackEvent('welcome_nav_click', {
+      source,
+      from_view: activeView,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    trackPageView(activeView, {
+      active_preset: activePresetId || 'custom',
+      is_plan_modified: isPlanModified,
+      profile_count: planData.profiles.length,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView]);
 
   useEffect(() => {
     try {
@@ -142,49 +188,92 @@ export const App: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const simulationResults = useMemo(
-    () => simulateRetirementPlan(planData),
-    [planData]
-  );
+  useEffect(() => {
+    if (isPlanModified && !hasTrackedFirstCustomEdit.current) {
+      hasTrackedFirstCustomEdit.current = true;
+      trackEvent('plan_customized_first_time', {
+        base_preset: activePresetId || 'custom',
+        current_view: activeView,
+      });
+    }
+  }, [isPlanModified, activePresetId, activeView]);
 
-  const totalCurrentAssets = useMemo(
-    () =>
-      planData.assets
-        .filter((a) => a.enabled)
-        .reduce((sum, a) => sum + a.balance, 0),
-    [planData.assets]
-  );
-
-  const isPlanModified = useMemo(
-    () => isPlanModifiedFromPresets(planData, activePresetId),
-    [planData, activePresetId]
-  );
-
-  const applyPresetDirectly = (preset: SampleProfilePreset) => {
+  const applyPresetDirectly = (
+    preset: SampleProfilePreset,
+    source: 'landing_tile' | 'header_menu' | 'reset_button',
+    requiredConfirmation: boolean
+  ) => {
+    const summary = getSampleProfileSummary(preset);
     setPlanData(clonePlanData(preset.data));
     setActivePresetId(preset.id);
     setPendingPreset(null);
-    openSimulatorSection('dashboard');
+    openSimulatorSection('dashboard', `preset_${source}`);
+    trackEvent('sample_profile_loaded', {
+      preset_id: preset.id,
+      preset_title: preset.title,
+      source,
+      required_confirmation: requiredConfirmation,
+      portfolio_bucket: bucketCurrency(summary.totalAssets),
+      income_bucket: bucketCurrency(summary.annualGrossIncome),
+    });
     setSaveStatus(`Loaded "${preset.title}"`);
     setTimeout(() => setSaveStatus(null), 3500);
   };
 
-  const handleRequestLoadPreset = (preset: SampleProfilePreset) => {
+  const handleRequestLoadPreset = (
+    preset: SampleProfilePreset,
+    source: 'landing_tile' | 'header_menu' | 'reset_button' = 'landing_tile'
+  ) => {
     setShowSampleMenu(false);
     setShowSaveMenu(false);
+    trackEvent('sample_profile_select', {
+      preset_id: preset.id,
+      source,
+      is_plan_modified: isPlanModified,
+      previous_preset: activePresetId || 'custom',
+    });
     if (!isPlanModified) {
-      applyPresetDirectly(preset);
+      applyPresetDirectly(preset, source, false);
       return;
     }
-    setPendingPreset(preset);
+    trackEvent('sample_profile_confirm_prompt', {
+      preset_id: preset.id,
+      source,
+      previous_preset: activePresetId || 'custom',
+    });
+    setPendingPreset({ preset, source });
   };
 
   const handleConfirmLoadPreset = () => {
     if (!pendingPreset) return;
-    applyPresetDirectly(pendingPreset);
+    trackEvent('sample_profile_confirm_accepted', {
+      preset_id: pendingPreset.preset.id,
+      source: pendingPreset.source,
+    });
+    applyPresetDirectly(pendingPreset.preset, pendingPreset.source, true);
+  };
+
+  const handleCancelLoadPreset = (
+    method: 'escape' | 'backdrop' | 'close_button' | 'cancel_button' = 'cancel_button'
+  ) => {
+    if (pendingPreset) {
+      trackEvent('sample_profile_confirm_cancelled', {
+        preset_id: pendingPreset.preset.id,
+        source: pendingPreset.source,
+        cancel_method: method,
+      });
+    }
+    setPendingPreset(null);
   };
 
   const handleSaveToWorkspaceJson = async (filenameToSave = customFilename) => {
+    trackEvent('plan_export', {
+      export_type: 'workspace_save',
+      profile_count: planData.profiles.length,
+      expense_count: planData.expenses.length,
+      asset_count: planData.assets.length,
+      income_count: planData.incomes.length,
+    });
     try {
       const res = await fetch('/api/save-json', {
         method: 'POST',
@@ -222,6 +311,11 @@ export const App: React.FC = () => {
   };
 
   const handleExportExpensesOnly = () => {
+    trackEvent('plan_export', {
+      export_type: 'expenses_only_json',
+      profile_count: planData.profiles.length,
+      expense_count: planData.expenses.length,
+    });
     const expensesOnly = {
       profiles: planData.profiles.map((p) => {
         const monthlyTotal = planData.expenses
@@ -265,9 +359,19 @@ export const App: React.FC = () => {
         const normalized = normalizeImportedJson(parsed, planData);
         setPlanData(normalized);
         setActivePresetId(null);
+        trackEvent('plan_import', {
+          status: 'success',
+          profile_count: normalized.profiles.length,
+          expense_count: normalized.expenses.length,
+          asset_count: normalized.assets.length,
+          income_count: normalized.incomes.length,
+        });
         setSaveStatus(`Loaded ${file.name}`);
         setTimeout(() => setSaveStatus(null), 3500);
       } catch (err) {
+        trackEvent('plan_import', {
+          status: 'error',
+        });
         alert(
           `Could not parse JSON file: ${
             err instanceof Error ? err.message : String(err)
@@ -284,12 +388,16 @@ export const App: React.FC = () => {
       SAMPLE_PROFILES.find((p) => p.id === activePresetId) ||
       SAMPLE_PROFILES.find((p) => p.id === DEFAULT_SAMPLE_PROFILE_ID) ||
       SAMPLE_PROFILES[0];
+    trackEvent('plan_reset_click', {
+      is_plan_modified: isPlanModified,
+      target_preset: targetPreset.id,
+    });
     if (!isPlanModified) {
       setSaveStatus('Already at sample profile defaults');
       setTimeout(() => setSaveStatus(null), 3000);
       return;
     }
-    handleRequestLoadPreset(targetPreset);
+    handleRequestLoadPreset(targetPreset, 'reset_button');
   };
 
   const { assumptions } = planData;
@@ -302,7 +410,7 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-5">
             <button
               type="button"
-              onClick={() => openWelcomePage()}
+              onClick={() => openWelcomePage('header_logo')}
               className="flex items-center gap-2.5 text-left group cursor-pointer"
               title="Go to Welcome"
             >
@@ -319,7 +427,7 @@ export const App: React.FC = () => {
             <nav className="flex items-center gap-1 text-xs font-medium">
               <button
                 type="button"
-                onClick={() => openWelcomePage()}
+                onClick={() => openWelcomePage('header_nav')}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeView === 'welcome'
                     ? 'bg-slate-800 text-white font-semibold'
@@ -330,7 +438,7 @@ export const App: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => openSimulatorSection(lastSimulatorTab)}
+                onClick={() => openSimulatorSection(lastSimulatorTab, 'header_nav')}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeView !== 'welcome'
                     ? 'bg-indigo-600/20 text-indigo-200 border border-indigo-500/40 font-semibold'
@@ -355,8 +463,14 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSampleMenu((prev) => !prev);
+                  const next = !showSampleMenu;
+                  setShowSampleMenu(next);
                   setShowSaveMenu(false);
+                  if (next) {
+                    trackEvent('sample_profiles_menu_open', {
+                      from_view: activeView,
+                    });
+                  }
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
               >
@@ -384,7 +498,9 @@ export const App: React.FC = () => {
                         <button
                           key={preset.id}
                           type="button"
-                          onClick={() => handleRequestLoadPreset(preset)}
+                          onClick={() =>
+                            handleRequestLoadPreset(preset, 'header_menu')
+                          }
                           className={`w-full text-left p-2 rounded-xl border transition cursor-pointer flex items-center gap-3 ${
                             isActive
                               ? 'bg-indigo-950/50 border-indigo-500/50'
@@ -437,8 +553,14 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSaveMenu((prev) => !prev);
+                  const next = !showSaveMenu;
+                  setShowSaveMenu(next);
                   setShowSampleMenu(false);
+                  if (next) {
+                    trackEvent('save_export_menu_open', {
+                      from_view: activeView,
+                    });
+                  }
                 }}
                 className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-md shadow-indigo-950/50 cursor-pointer"
               >
@@ -475,6 +597,13 @@ export const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      trackEvent('plan_export', {
+                        export_type: 'full_plan_json',
+                        profile_count: planData.profiles.length,
+                        expense_count: planData.expenses.length,
+                        asset_count: planData.assets.length,
+                        income_count: planData.incomes.length,
+                      });
                       handleDownloadJson(customFilename, planData);
                       setSaveStatus(`Downloaded ${customFilename}`);
                       setTimeout(() => setSaveStatus(null), 3000);
@@ -506,7 +635,10 @@ export const App: React.FC = () => {
             />
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                trackEvent('plan_import_open', { from_view: activeView });
+                fileInputRef.current?.click();
+              }}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -537,7 +669,6 @@ export const App: React.FC = () => {
                 </>
               ) : (
                 <>
-          isPlanModified={isPlanModified}
                   <Moon className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="hidden sm:inline">Dark</span>
                 </>
@@ -552,7 +683,9 @@ export const App: React.FC = () => {
           activePresetId={activePresetId}
           isPlanModified={isPlanModified}
           onSelectSampleProfile={handleRequestLoadPreset}
-          onOpenSimulator={(section) => openSimulatorSection(section)}
+          onOpenSimulator={(section, source) =>
+            openSimulatorSection(section, source || 'landing_cta')
+          }
         />
       ) : (
         <>
@@ -570,15 +703,20 @@ export const App: React.FC = () => {
                     min={18}
                     max={95}
                     value={assumptions.currentAge}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
                       setPlanData({
                         ...planData,
                         assumptions: {
                           ...assumptions,
-                          currentAge: Number(e.target.value),
+                          currentAge: val,
                         },
-                      })
-                    }
+                      });
+                      trackDebouncedEvent('assumption_current_age', 'assumption_change', {
+                        parameter: 'current_age',
+                        age_bucket: bucketAge(val),
+                      });
+                    }}
                     className="w-full bg-transparent text-base font-bold text-white font-mono focus:outline-none mt-0.5"
                   />
                 </div>
@@ -592,15 +730,20 @@ export const App: React.FC = () => {
                     min={assumptions.currentAge}
                     max={100}
                     value={assumptions.retirementAge}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
                       setPlanData({
                         ...planData,
                         assumptions: {
                           ...assumptions,
-                          retirementAge: Number(e.target.value),
+                          retirementAge: val,
                         },
-                      })
-                    }
+                      });
+                      trackDebouncedEvent('assumption_retirement_age', 'assumption_change', {
+                        parameter: 'retirement_age',
+                        age_bucket: bucketAge(val),
+                      });
+                    }}
                     className="w-full bg-transparent text-base font-bold text-amber-300 font-mono focus:outline-none mt-0.5"
                   />
                 </div>
@@ -614,21 +757,31 @@ export const App: React.FC = () => {
                     min={assumptions.retirementAge + 1}
                     max={115}
                     value={assumptions.lifeExpectancy}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
                       setPlanData({
                         ...planData,
                         assumptions: {
                           ...assumptions,
-                          lifeExpectancy: Number(e.target.value),
+                          lifeExpectancy: val,
                         },
-                      })
-                    }
+                      });
+                      trackDebouncedEvent('assumption_life_expectancy', 'assumption_change', {
+                        parameter: 'life_expectancy',
+                        age_bucket: bucketAge(val),
+                      });
+                    }}
                     className="w-full bg-transparent text-base font-bold text-white font-mono focus:outline-none mt-0.5"
                   />
                 </div>
 
                 <div
-                  onClick={() => setShowInflationModal(true)}
+                  onClick={() => {
+                    setShowInflationModal(true);
+                    trackEvent('inflation_modal_open', {
+                      current_rate: assumptions.inflationRate,
+                    });
+                  }}
                   title="Click to view 30-year US Inflation history & apply recommended rate"
                   className="p-2.5 rounded-xl bg-slate-950/90 border border-indigo-500/40 hover:border-indigo-400 transition cursor-pointer group"
                 >
@@ -650,16 +803,24 @@ export const App: React.FC = () => {
                       onClick={(e) => {
                         e.stopPropagation();
                         setShowInflationModal(true);
+                        trackEvent('inflation_modal_open', {
+                          current_rate: assumptions.inflationRate,
+                        });
                       }}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
                         setPlanData({
                           ...planData,
                           assumptions: {
                             ...assumptions,
-                            inflationRate: Number(e.target.value),
+                            inflationRate: val,
                           },
-                        })
-                      }
+                        });
+                        trackDebouncedEvent('assumption_inflation', 'assumption_change', {
+                          parameter: 'inflation_rate',
+                          rate_bucket: bucketRate(val),
+                        });
+                      }}
                       className="w-full bg-transparent text-base font-bold text-white font-mono focus:outline-none cursor-pointer"
                     />
                   </div>
@@ -675,15 +836,20 @@ export const App: React.FC = () => {
                     min={1}
                     max={10}
                     value={assumptions.safeWithdrawalRate}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
                       setPlanData({
                         ...planData,
                         assumptions: {
                           ...assumptions,
-                          safeWithdrawalRate: Number(e.target.value),
+                          safeWithdrawalRate: val,
                         },
-                      })
-                    }
+                      });
+                      trackDebouncedEvent('assumption_swr', 'assumption_change', {
+                        parameter: 'safe_withdrawal_rate',
+                        rate_bucket: bucketRate(val),
+                      });
+                    }}
                     className="w-full bg-transparent text-base font-bold text-indigo-400 font-mono focus:outline-none mt-0.5"
                   />
                 </div>
@@ -702,15 +868,20 @@ export const App: React.FC = () => {
                     Dollar Display
                   </div>
                   <button
-                    onClick={() =>
+                    onClick={() => {
+                      const nextReal = !assumptions.showRealDollars;
                       setPlanData({
                         ...planData,
                         assumptions: {
                           ...assumptions,
-                          showRealDollars: !assumptions.showRealDollars,
+                          showRealDollars: nextReal,
                         },
-                      })
-                    }
+                      });
+                      trackEvent('assumption_change', {
+                        parameter: 'dollar_display',
+                        mode: nextReal ? 'real' : 'nominal',
+                      });
+                    }}
                     className="mt-1 text-left text-xs font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
                   >
                     {assumptions.showRealDollars
@@ -892,9 +1063,9 @@ export const App: React.FC = () => {
 
       {pendingPreset && (
         <SampleProfileConfirmModal
-          preset={pendingPreset}
+          preset={pendingPreset.preset}
           onConfirm={handleConfirmLoadPreset}
-          onCancel={() => setPendingPreset(null)}
+          onCancel={handleCancelLoadPreset}
         />
       )}
     </div>

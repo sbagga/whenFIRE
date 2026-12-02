@@ -20,8 +20,11 @@ export type SimulatorSection = 'dashboard' | 'expenses' | 'assets-income';
 interface LandingPageProps {
   activePresetId: string | null;
   isPlanModified: boolean;
-  onSelectSampleProfile: (preset: SampleProfilePreset) => void;
-  onOpenSimulator: (section: SimulatorSection) => void;
+  onSelectSampleProfile: (
+    preset: SampleProfilePreset,
+    source: 'landing_tile' | 'header_menu' | 'reset_button'
+  ) => void;
+  onOpenSimulator: (section: SimulatorSection, source?: string) => void;
 }
 
 const PRESET_ICONS: Record<string, React.ReactNode> = {
@@ -60,7 +63,7 @@ export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onOpenSimulator('dashboard')}
+              onClick={() => onOpenSimulator('dashboard', 'landing_hero_cta')}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-950/50 transition cursor-pointer"
             >
               <span>Open Simulator</span>
@@ -93,7 +96,7 @@ export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
               <button
                 key={preset.id}
                 type="button"
-                onClick={() => onSelectSampleProfile(preset)}
+                onClick={() => onSelectSampleProfile(preset, 'landing_tile')}
                 className={`group text-left rounded-2xl border overflow-hidden transition flex flex-col justify-between cursor-pointer shadow-lg ${
                   isActive
                     ? 'bg-slate-900 border-indigo-500/70 ring-1 ring-indigo-500/40'

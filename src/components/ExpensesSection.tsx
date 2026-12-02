@@ -19,6 +19,14 @@ import { ExpenseItem, ExpenseProfile } from '../types';
 import { PROFILE_COLOR_PALETTE } from '../defaultData';
 import { formatCurrency, formatCurrencyDecimal } from '../simulation';
 import { FormattedNumberInput } from './FormattedNumberInput';
+import {
+  trackEvent,
+  trackDebouncedEvent,
+  sanitizeCategory,
+  sanitizeProfileLabel,
+  bucketMonthlyExpense,
+  bucketCurrency,
+} from '../analytics';
 
 interface ExpensesSectionProps {
   profiles: ExpenseProfile[];
@@ -130,6 +138,8 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
   }, [filteredExpenses]);
 
   const handleValueChange = (expenseId: string, profileId: string, parsedVal: number) => {
+    const targetExpense = expenses.find((item) => item.id === expenseId);
+    const targetProfile = profiles.find((p) => p.id === profileId);
     onUpdateExpenses(
       expenses.map((item) => {
         if (item.id !== expenseId) return item;
@@ -147,6 +157,22 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
         };
       })
     );
+    if (targetExpense) {
+      const storedValue = targetExpense.isOneTime
+        ? parsedVal
+        : viewPeriod === 'annual'
+        ? parsedVal / 12
+        : parsedVal;
+      trackDebouncedEvent(`expense_val_${expenseId}_${profileId}`, 'expense_edit', {
+        field: 'amount',
+        is_one_time: Boolean(targetExpense.isOneTime),
+        category: sanitizeCategory(targetExpense.baseCategory),
+        profile_tier: sanitizeProfileLabel(targetProfile?.name),
+        amount_bucket: targetExpense.isOneTime
+          ? bucketCurrency(storedValue)
+          : bucketMonthlyExpense(storedValue),
+      });
+    }
   };
 
   const handleToggleItemOneTime = (item: ExpenseItem) => {
@@ -163,6 +189,11 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
           : e
       )
     );
+    trackEvent('expense_edit', {
+      field: 'toggle_one_time',
+      is_one_time: nextIsOneTime,
+      category: sanitizeCategory(item.baseCategory),
+    });
   };
 
   const handleItemFieldChange = (
@@ -170,11 +201,25 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
     field: keyof ExpenseItem,
     value: unknown
   ) => {
+    const target = expenses.find((item) => item.id === expenseId);
     onUpdateExpenses(
       expenses.map((item) =>
         item.id === expenseId ? { ...item, [field]: value } : item
       )
     );
+    if (field === 'enabled') {
+      trackEvent('expense_toggle', {
+        enabled: Boolean(value),
+        is_one_time: Boolean(target?.isOneTime),
+        category: sanitizeCategory(target?.baseCategory),
+      });
+    } else if (field === 'startAge' || field === 'endAge') {
+      trackDebouncedEvent(`expense_${field}_${expenseId}`, 'expense_edit', {
+        field,
+        has_value: value !== undefined,
+        category: sanitizeCategory(target?.baseCategory),
+      });
+    }
   };
 
   const handleToggleCategory = (cat: string) => {
@@ -185,6 +230,11 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
         item.baseCategory === cat ? { ...item, enabled: !allEnabled } : item
       )
     );
+    trackEvent('expense_category_toggle', {
+      category: sanitizeCategory(cat),
+      enabled: !allEnabled,
+      item_count: catItems.length,
+    });
   };
 
   const handleAddProfile = (e: React.FormEvent) => {
@@ -219,12 +269,18 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
 
     onUpdateProfiles([...profiles, newProfile]);
     onUpdateExpenses(updatedExpenses);
+    trackEvent('spending_profile_add', {
+      total_profiles: profiles.length + 1,
+      cloned: Boolean(cloneFromProfileId),
+      scale_percent: scalePercent,
+    });
     setNewProfileName('');
     setShowAddProfile(false);
   };
 
   const handleRemoveProfile = (profileId: string) => {
     if (profiles.length <= 1) return;
+    const removed = profiles.find((p) => p.id === profileId);
     onUpdateProfiles(profiles.filter((p) => p.id !== profileId));
     onUpdateExpenses(
       expenses.map((item) => {
@@ -233,12 +289,19 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
         return { ...item, values: nextValues };
       })
     );
+    trackEvent('spending_profile_remove', {
+      profile_tier: sanitizeProfileLabel(removed?.name),
+      remaining_profiles: profiles.length - 1,
+    });
   };
 
   const handleRenameProfile = (profileId: string, newName: string) => {
     onUpdateProfiles(
       profiles.map((p) => (p.id === profileId ? { ...p, name: newName } : p))
     );
+    trackDebouncedEvent(`rename_profile_${profileId}`, 'spending_profile_rename', {
+      profile_count: profiles.length,
+    });
   };
 
   const handleAddExpenseItem = () => {
@@ -268,6 +331,11 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
       [baseCategory]: false,
     }));
     onUpdateExpenses([newItem, ...expenses]);
+    trackEvent('expense_add', {
+      is_one_time: false,
+      category: sanitizeCategory(baseCategory),
+      total_expenses: expenses.length + 1,
+    });
   };
 
   const visibleCategoryNames = Object.keys(groupedExpenses);
@@ -276,6 +344,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
     visibleCategoryNames.every((cat) => !!collapsedCategories[cat]);
 
   const handleToggleCollapseAll = () => {
+    const nextCollapsed = !allCategoriesCollapsed;
     if (allCategoriesCollapsed) {
       setCollapsedCategories({});
     } else {
@@ -288,6 +357,10 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
       }
       setCollapsedCategories(next);
     }
+    trackEvent('expense_view_option', {
+      option: 'collapse_all',
+      collapsed: nextCollapsed,
+    });
   };
 
   const handleAddOneTimeExpense = () => {
@@ -310,10 +383,20 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
     };
 
     onUpdateExpenses([...expenses, newItem]);
+    trackEvent('expense_add', {
+      is_one_time: true,
+      category: 'Kids',
+      total_expenses: expenses.length + 1,
+    });
   };
 
   const handleDeleteExpense = (id: string) => {
+    const target = expenses.find((e) => e.id === id);
     onUpdateExpenses(expenses.filter((e) => e.id !== id));
+    trackEvent('expense_delete', {
+      is_one_time: Boolean(target?.isOneTime),
+      category: sanitizeCategory(target?.baseCategory),
+    });
   };
 
   return (
@@ -688,7 +771,13 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
           <div className="flex items-center gap-3 flex-wrap">
             <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
               <button
-                onClick={() => setViewPeriod('monthly')}
+                onClick={() => {
+                  setViewPeriod('monthly');
+                  trackEvent('expense_view_option', {
+                    option: 'period',
+                    value: 'monthly',
+                  });
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                   viewPeriod === 'monthly'
                     ? 'bg-indigo-600 text-white'
@@ -698,7 +787,13 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                 Monthly ($/mo)
               </button>
               <button
-                onClick={() => setViewPeriod('annual')}
+                onClick={() => {
+                  setViewPeriod('annual');
+                  trackEvent('expense_view_option', {
+                    option: 'period',
+                    value: 'annual',
+                  });
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                   viewPeriod === 'annual'
                     ? 'bg-indigo-600 text-white'
@@ -711,7 +806,14 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
 
             <button
               type="button"
-              onClick={() => setGroupByCategory(!groupByCategory)}
+              onClick={() => {
+                const next = !groupByCategory;
+                setGroupByCategory(next);
+                trackEvent('expense_view_option', {
+                  option: 'group_by_category',
+                  value: next,
+                });
+              }}
               className={`px-3 py-2 rounded-xl border text-xs font-medium transition cursor-pointer ${
                 groupByCategory
                   ? 'bg-indigo-950/60 border-indigo-500/40 text-indigo-300'
@@ -752,7 +854,10 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
           <button
-            onClick={() => setSelectedCategory('ALL')}
+            onClick={() => {
+              setSelectedCategory('ALL');
+              trackEvent('expense_category_filter', { category: 'ALL' });
+            }}
             className={`px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 transition cursor-pointer ${
               selectedCategory === 'ALL'
                 ? 'bg-indigo-600 text-white'
@@ -764,9 +869,13 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
           {categories.map((cat) => (
             <button
               key={cat}
-              onClick={() =>
-                setSelectedCategory(selectedCategory === cat ? 'ALL' : cat)
-              }
+              onClick={() => {
+                const next = selectedCategory === cat ? 'ALL' : cat;
+                setSelectedCategory(next);
+                trackEvent('expense_category_filter', {
+                  category: next === 'ALL' ? 'ALL' : sanitizeCategory(next),
+                });
+              }}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 transition cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-indigo-600 text-white'

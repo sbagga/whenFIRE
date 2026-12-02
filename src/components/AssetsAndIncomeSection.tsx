@@ -19,6 +19,12 @@ import {
 import { PROFILE_COLOR_PALETTE } from '../defaultData';
 import { formatCurrency } from '../simulation';
 import { FormattedNumberInput } from './FormattedNumberInput';
+import {
+  trackEvent,
+  trackDebouncedEvent,
+  bucketCurrency,
+  bucketRate,
+} from '../analytics';
 
 interface AssetsAndIncomeSectionProps {
   assets: AssetSource[];
@@ -100,9 +106,33 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
     field: keyof AssetSource,
     value: unknown
   ) => {
+    const target = assets.find((a) => a.id === id);
     onUpdateAssets(
       assets.map((a) => (a.id === id ? { ...a, [field]: value } : a))
     );
+    if (field === 'enabled') {
+      trackEvent('asset_toggle', {
+        asset_type: target?.type || 'unknown',
+        enabled: Boolean(value),
+      });
+    } else if (field === 'type') {
+      trackEvent('asset_edit', {
+        field: 'type',
+        asset_type: String(value),
+      });
+    } else if (field === 'balance' || field === 'annualContribution') {
+      trackDebouncedEvent(`asset_${field}_${id}`, 'asset_edit', {
+        field,
+        asset_type: target?.type || 'unknown',
+        amount_bucket: bucketCurrency(Number(value)),
+      });
+    } else if (field === 'expectedReturn' || field === 'withdrawalTaxRate') {
+      trackDebouncedEvent(`asset_${field}_${id}`, 'asset_edit', {
+        field,
+        asset_type: target?.type || 'unknown',
+        rate_bucket: bucketRate(Number(value)),
+      });
+    }
   };
 
   const handleMoveAssetPriority = (index: number, direction: -1 | 1) => {
@@ -118,6 +148,11 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
       withdrawalPriority: idx + 1,
     }));
     onUpdateAssets(withUpdatedPriorities);
+    trackEvent('asset_priority_reorder', {
+      asset_type: temp.type,
+      direction: direction === -1 ? 'up' : 'down',
+      new_priority: targetIdx + 1,
+    });
   };
 
   const handleAddAsset = () => {
@@ -138,14 +173,23 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
       color,
     };
     onUpdateAssets([...assets, newAsset]);
+    trackEvent('asset_add', {
+      asset_type: newAsset.type,
+      total_assets: assets.length + 1,
+    });
   };
 
   const handleDeleteAsset = (id: string) => {
+    const target = assets.find((a) => a.id === id);
     const remaining = assets
       .filter((a) => a.id !== id)
       .sort((a, b) => a.withdrawalPriority - b.withdrawalPriority)
       .map((a, idx) => ({ ...a, withdrawalPriority: idx + 1 }));
     onUpdateAssets(remaining);
+    trackEvent('asset_delete', {
+      asset_type: target?.type || 'unknown',
+      remaining_assets: remaining.length,
+    });
   };
 
   const handleUpdateIncome = (
@@ -153,9 +197,33 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
     field: keyof IncomeSource,
     value: unknown
   ) => {
+    const target = incomes.find((inc) => inc.id === id);
     onUpdateIncomes(
       incomes.map((inc) => (inc.id === id ? { ...inc, [field]: value } : inc))
     );
+    if (field === 'enabled') {
+      trackEvent('income_toggle', {
+        income_type: target?.type || 'unknown',
+        enabled: Boolean(value),
+      });
+    } else if (field === 'type') {
+      trackEvent('income_edit', {
+        field: 'type',
+        income_type: String(value),
+      });
+    } else if (field === 'annualAmount') {
+      trackDebouncedEvent(`income_amount_${id}`, 'income_edit', {
+        field: 'annualAmount',
+        income_type: target?.type || 'unknown',
+        amount_bucket: bucketCurrency(Number(value)),
+      });
+    } else if (field === 'effectiveTaxRate' || field === 'annualGrowthRate') {
+      trackDebouncedEvent(`income_${field}_${id}`, 'income_edit', {
+        field,
+        income_type: target?.type || 'unknown',
+        rate_bucket: bucketRate(Number(value)),
+      });
+    }
   };
 
   const handleAddIncome = () => {
@@ -174,10 +242,19 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
       color,
     };
     onUpdateIncomes([...incomes, newIncome]);
+    trackEvent('income_add', {
+      income_type: newIncome.type,
+      total_incomes: incomes.length + 1,
+    });
   };
 
   const handleDeleteIncome = (id: string) => {
+    const target = incomes.find((inc) => inc.id === id);
     onUpdateIncomes(incomes.filter((inc) => inc.id !== id));
+    trackEvent('income_delete', {
+      income_type: target?.type || 'unknown',
+      remaining_incomes: incomes.length - 1,
+    });
   };
 
   return (
@@ -236,12 +313,17 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
             <input
               type="checkbox"
               checked={assumptions.reinvestSurplusIncome}
-              onChange={(e) =>
+              onChange={(e) => {
+                const checked = e.target.checked;
                 onUpdateAssumptions({
                   ...assumptions,
-                  reinvestSurplusIncome: e.target.checked,
-                })
-              }
+                  reinvestSurplusIncome: checked,
+                });
+                trackEvent('assumption_change', {
+                  parameter: 'reinvest_surplus_income',
+                  enabled: checked,
+                });
+              }}
               className="rounded border-slate-700 bg-slate-900 text-indigo-600 cursor-pointer"
             />
             <span className="font-medium text-white">
@@ -253,12 +335,18 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               <span className="text-slate-400">Deposit Surplus Into:</span>
               <select
                 value={assumptions.surplusTargetAssetId}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const targetId = e.target.value;
+                  const targetAsset = sortedAssets.find((a) => a.id === targetId);
                   onUpdateAssumptions({
                     ...assumptions,
-                    surplusTargetAssetId: e.target.value,
-                  })
-                }
+                    surplusTargetAssetId: targetId,
+                  });
+                  trackEvent('assumption_change', {
+                    parameter: 'surplus_target_asset',
+                    asset_type: targetAsset?.type || 'unknown',
+                  });
+                }}
                 className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:border-indigo-500 focus:outline-none"
               >
                 {sortedAssets.map((a) => (

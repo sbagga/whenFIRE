@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { X, TrendingUp, CheckCircle2, Sparkles, Info } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
+import { trackEvent } from '../analytics';
 
 interface InflationHistoryModalProps {
   currentInflationRate: number;
@@ -155,6 +156,11 @@ export const InflationHistoryModal: React.FC<InflationHistoryModalProps> = ({
         {/* Recommended Value Callout Banner (Clickable to Apply) */}
         <div
           onClick={() => {
+            trackEvent('inflation_preset_apply', {
+              source: 'recommended_banner',
+              applied_rate: RECOMMENDED_INFLATION_RATE,
+              previous_rate: currentInflationRate,
+            });
             onApplyRate(RECOMMENDED_INFLATION_RATE);
             onClose();
           }}
@@ -180,6 +186,11 @@ export const InflationHistoryModal: React.FC<InflationHistoryModalProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              trackEvent('inflation_preset_apply', {
+                source: 'recommended_button',
+                applied_rate: RECOMMENDED_INFLATION_RATE,
+                previous_rate: currentInflationRate,
+              });
               onApplyRate(RECOMMENDED_INFLATION_RATE);
               onClose();
             }}
@@ -214,7 +225,14 @@ export const InflationHistoryModal: React.FC<InflationHistoryModalProps> = ({
                 onClick={(state) => {
                   if (state && state.activePayload && state.activePayload[0]) {
                     const clickedRate = state.activePayload[0].payload.rate;
+                    const clickedYear = state.activePayload[0].payload.year;
                     if (typeof clickedRate === 'number' && clickedRate >= 0) {
+                      trackEvent('inflation_preset_apply', {
+                        source: 'history_bar',
+                        applied_rate: clickedRate,
+                        previous_rate: currentInflationRate,
+                        selected_year: clickedYear,
+                      });
                       onApplyRate(clickedRate);
                       onClose();
                     }
@@ -286,6 +304,12 @@ export const InflationHistoryModal: React.FC<InflationHistoryModalProps> = ({
                 key={p.label}
                 type="button"
                 onClick={() => {
+                  trackEvent('inflation_preset_apply', {
+                    source: 'preset_card',
+                    preset_label: p.badge,
+                    applied_rate: p.rate,
+                    previous_rate: currentInflationRate,
+                  });
                   onApplyRate(p.rate);
                   onClose();
                 }}

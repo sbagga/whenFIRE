@@ -34,6 +34,11 @@ import {
 import { formatCurrency } from '../simulation';
 import { FireAgeExplanationModal } from './FireAgeExplanationModal';
 import { useTheme } from '../ThemeContext';
+import {
+  trackEvent,
+  sanitizeProfileLabel,
+  bucketAge,
+} from '../analytics';
 
 const EXPENSE_CATEGORY_COLORS = [
   '#6366f1', // Indigo
@@ -817,9 +822,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                     <td className="py-3 px-4 text-center font-mono">
                       <button
                         type="button"
-                        onClick={() =>
-                          setFireExplanationProfileId(res.profile.id)
-                        }
+                        onClick={() => {
+                          setFireExplanationProfileId(res.profile.id);
+                          trackEvent('fire_explanation_open', {
+                            profile_tier: sanitizeProfileLabel(res.profile.name),
+                            fire_reached: res.fireAgeReached !== null,
+                            fire_age_bucket: bucketAge(res.fireAgeReached),
+                            is_funded: res.depletionAge === null,
+                          });
+                        }}
                         title="Click to see how FIRE Age was calculated"
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/40 hover:border-indigo-400 text-indigo-200 text-xs font-semibold transition cursor-pointer shadow-sm"
                       >
@@ -876,7 +887,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 
           <button
             type="button"
-            onClick={() => setShowEventMarkers((prev) => !prev)}
+            onClick={() => {
+              const next = !showEventMarkers;
+              setShowEventMarkers(next);
+              trackEvent('chart_option_change', {
+                chart_name: 'portfolio_trajectory',
+                option: 'event_markers',
+                value: next,
+              });
+            }}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
               showEventMarkers
                 ? 'bg-indigo-950/70 border-indigo-500/50 text-indigo-200'
@@ -1071,7 +1090,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setShowDrawEventMarkers((prev) => !prev)}
+              onClick={() => {
+                const next = !showDrawEventMarkers;
+                setShowDrawEventMarkers(next);
+                trackEvent('chart_option_change', {
+                  chart_name: 'source_drawdown',
+                  option: 'event_markers',
+                  value: next,
+                });
+              }}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
                 showDrawEventMarkers
                   ? 'bg-indigo-950/70 border-indigo-500/50 text-indigo-200'
@@ -1103,7 +1130,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 
             <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
               <button
-                onClick={() => setDrawViewMode('side-by-side')}
+                onClick={() => {
+                  setDrawViewMode('side-by-side');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'source_drawdown',
+                    option: 'view_mode',
+                    value: 'side-by-side',
+                  });
+                }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                   drawViewMode === 'side-by-side'
                     ? 'bg-indigo-600 text-white'
@@ -1114,7 +1148,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                 Compare All Profiles
               </button>
               <button
-                onClick={() => setDrawViewMode('detailed')}
+                onClick={() => {
+                  setDrawViewMode('detailed');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'source_drawdown',
+                    option: 'view_mode',
+                    value: 'detailed',
+                  });
+                }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                   drawViewMode === 'detailed'
                     ? 'bg-indigo-600 text-white'
@@ -1181,6 +1222,11 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                       onClick={() => {
                         setSelectedProfileId(res.profile.id);
                         setDrawViewMode('detailed');
+                        trackEvent('chart_option_change', {
+                          chart_name: 'source_drawdown',
+                          option: 'inspect_ledger',
+                          profile_tier: sanitizeProfileLabel(res.profile.name),
+                        });
                       }}
                       className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
                     >
@@ -1346,7 +1392,13 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               {results.map((res) => (
                 <button
                   key={res.profile.id}
-                  onClick={() => setSelectedProfileId(res.profile.id)}
+                  onClick={() => {
+                    setSelectedProfileId(res.profile.id);
+                    trackEvent('chart_profile_select', {
+                      chart_name: 'source_drawdown',
+                      profile_tier: sanitizeProfileLabel(res.profile.name),
+                    });
+                  }}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                     activeResult?.profile.id === res.profile.id
                       ? 'bg-slate-800 text-white border-indigo-500'
@@ -1629,7 +1681,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={activeProfileId}
-              onChange={(e) => setSelectedProfileId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedProfileId(nextId);
+                const prof = profiles.find((p) => p.id === nextId);
+                trackEvent('chart_profile_select', {
+                  chart_name: 'asset_buckets',
+                  profile_tier: sanitizeProfileLabel(prof?.name),
+                });
+              }}
               className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white focus:border-indigo-500 focus:outline-none"
             >
               {results.map((r) => (
@@ -1642,7 +1702,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
             <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
               <button
                 type="button"
-                onClick={() => setAssetChartMode('both')}
+                onClick={() => {
+                  setAssetChartMode('both');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'asset_buckets',
+                    option: 'display_mode',
+                    value: 'both',
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   assetChartMode === 'both'
                     ? 'bg-indigo-600 text-white'
@@ -1653,7 +1720,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               </button>
               <button
                 type="button"
-                onClick={() => setAssetChartMode('dollars')}
+                onClick={() => {
+                  setAssetChartMode('dollars');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'asset_buckets',
+                    option: 'display_mode',
+                    value: 'dollars',
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   assetChartMode === 'dollars'
                     ? 'bg-indigo-600 text-white'
@@ -1664,7 +1738,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               </button>
               <button
                 type="button"
-                onClick={() => setAssetChartMode('percent')}
+                onClick={() => {
+                  setAssetChartMode('percent');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'asset_buckets',
+                    option: 'display_mode',
+                    value: 'percent',
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   assetChartMode === 'percent'
                     ? 'bg-indigo-600 text-white'
@@ -1677,7 +1758,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 
             <button
               type="button"
-              onClick={() => setShowAssetEventMarkers((prev) => !prev)}
+              onClick={() => {
+                const next = !showAssetEventMarkers;
+                setShowAssetEventMarkers(next);
+                trackEvent('chart_option_change', {
+                  chart_name: 'asset_buckets',
+                  option: 'event_markers',
+                  value: next,
+                });
+              }}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
                 showAssetEventMarkers
                   ? 'bg-indigo-950/70 border-indigo-500/50 text-indigo-200'
@@ -2196,7 +2285,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={activeProfileId}
-              onChange={(e) => setSelectedProfileId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedProfileId(nextId);
+                const prof = profiles.find((p) => p.id === nextId);
+                trackEvent('chart_profile_select', {
+                  chart_name: 'expense_over_time',
+                  profile_tier: sanitizeProfileLabel(prof?.name),
+                });
+              }}
               className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white focus:border-indigo-500 focus:outline-none"
             >
               {results.map((r) => (
@@ -2209,7 +2306,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
             <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
               <button
                 type="button"
-                onClick={() => setExpenseTimeScale('dollars')}
+                onClick={() => {
+                  setExpenseTimeScale('dollars');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'expense_over_time',
+                    option: 'scale',
+                    value: 'dollars',
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   expenseTimeScale === 'dollars'
                     ? 'bg-indigo-600 text-white'
@@ -2220,7 +2324,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               </button>
               <button
                 type="button"
-                onClick={() => setExpenseTimeScale('percent')}
+                onClick={() => {
+                  setExpenseTimeScale('percent');
+                  trackEvent('chart_option_change', {
+                    chart_name: 'expense_over_time',
+                    option: 'scale',
+                    value: 'percent',
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   expenseTimeScale === 'percent'
                     ? 'bg-indigo-600 text-white'
@@ -2233,7 +2344,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 
             <button
               type="button"
-              onClick={() => setShowExpenseLiveEvents((prev) => !prev)}
+              onClick={() => {
+                const next = !showExpenseLiveEvents;
+                setShowExpenseLiveEvents(next);
+                trackEvent('chart_option_change', {
+                  chart_name: 'expense_over_time',
+                  option: 'live_events',
+                  value: next,
+                });
+              }}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
                 showExpenseLiveEvents
                   ? 'bg-indigo-950/70 border-indigo-500/50 text-indigo-200'
@@ -2256,7 +2375,15 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 
             <button
               type="button"
-              onClick={() => setShowExpenseOneTimeOverlay((prev) => !prev)}
+              onClick={() => {
+                const next = !showExpenseOneTimeOverlay;
+                setShowExpenseOneTimeOverlay(next);
+                trackEvent('chart_option_change', {
+                  chart_name: 'expense_over_time',
+                  option: 'one_time_overlay',
+                  value: next,
+                });
+              }}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
                 showExpenseOneTimeOverlay
                   ? 'bg-rose-950/70 border-rose-500/50 text-rose-300'
@@ -2531,7 +2658,14 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
             results[0]
           }
           allResults={results}
-          onSelectProfile={(profileId) => setFireExplanationProfileId(profileId)}
+          onSelectProfile={(profileId) => {
+            setFireExplanationProfileId(profileId);
+            const prof = profiles.find((p) => p.id === profileId);
+            trackEvent('fire_explanation_action', {
+              action: 'switch_profile',
+              profile_tier: sanitizeProfileLabel(prof?.name),
+            });
+          }}
           assumptions={assumptions}
           initialPortfolio={enabledAssets.reduce((s, a) => s + a.balance, 0)}
           onClose={() => setFireExplanationProfileId(null)}
