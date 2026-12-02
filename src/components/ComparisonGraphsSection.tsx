@@ -177,6 +177,34 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
     [assets]
   );
 
+  const useWithdrawalWeights = Boolean(assumptions.useWithdrawalWeights);
+
+  const totalEnabledWeight = useMemo(
+    () =>
+      enabledAssets.reduce(
+        (sum, a) => sum + Math.max(0, Number(a.withdrawalWeight) || 0),
+        0
+      ),
+    [enabledAssets]
+  );
+
+  const formatWeightPct = (asset: (typeof enabledAssets)[number]) => {
+    if (totalEnabledWeight <= 0) return '0%';
+    const pct =
+      (Math.max(0, Number(asset.withdrawalWeight) || 0) / totalEnabledWeight) *
+      100;
+    return `${Number(pct.toFixed(1))}%`;
+  };
+
+  const getAssetDrawLabel = (
+    asset: (typeof enabledAssets)[number],
+    index: number,
+    prefix: 'Draw' | 'Asset' = 'Draw'
+  ) =>
+    useWithdrawalWeights
+      ? `${prefix} (${formatWeightPct(asset)}): ${asset.name}`
+      : `${prefix} #${index + 1}: ${asset.name}`;
+
   const enabledIncomes = useMemo(
     () => incomes.filter((i) => i.enabled),
     [incomes]
@@ -1083,7 +1111,13 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               How Draw Is Happening From Your Sources (Income Streams + Asset Withdrawals)
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Visualizes year-by-year how annual spending is covered by W2 / other income sources and sequential withdrawals from each asset bucket ({enabledAssets.map((a, i) => `${i + 1}. ${a.name}`).join(' → ')}).
+              {useWithdrawalWeights
+                ? `Visualizes year-by-year how annual spending is covered by W2 / other income sources and weighted withdrawals across asset buckets (${enabledAssets
+                    .map((a) => `${a.name} ${formatWeightPct(a)}`)
+                    .join(' • ')}).`
+                : `Visualizes year-by-year how annual spending is covered by W2 / other income sources and sequential withdrawals from each asset bucket (${enabledAssets
+                    .map((a, i) => `${i + 1}. ${a.name}`)
+                    .join(' → ')}).`}
             </p>
           </div>
 
@@ -1365,7 +1399,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                           <Bar
                             key={`asset_${asset.id}`}
                             dataKey={`asset_${asset.id}`}
-                            name={`Draw #${i + 1}: ${asset.name}`}
+                            name={getAssetDrawLabel(asset, i, 'Draw')}
                             stackId="draw"
                             fill={asset.color}
                             isAnimationActive={false}
@@ -1543,7 +1577,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                         <Bar
                           key={`asset_${asset.id}`}
                           dataKey={`asset_${asset.id}`}
-                          name={`Draw #${i + 1}: ${asset.name}`}
+                          name={getAssetDrawLabel(asset, i, 'Draw')}
                           stackId="draw"
                           fill={asset.color}
                           isAnimationActive={false}
@@ -1582,7 +1616,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                             className="py-2.5 px-3 text-right"
                             style={{ color: a.color }}
                           >
-                            Draw #{idx + 1}: {a.name}
+                            {getAssetDrawLabel(a, idx, 'Draw')}
                           </th>
                         ))}
                         <th className="py-2.5 px-3 text-right">Withdraw Tax</th>
@@ -1674,7 +1708,9 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               Asset Bucket Balances Over Time
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Track dollar balances and 100% stacked asset allocation share over time as buckets grow and deplete in priority order.
+              {useWithdrawalWeights
+                ? 'Track dollar balances and 100% stacked asset allocation share over time as buckets grow and draw down proportionally by withdrawal weights.'
+                : 'Track dollar balances and 100% stacked asset allocation share over time as buckets grow and deplete in priority order.'}
             </p>
           </div>
 
@@ -2190,7 +2226,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                 <Bar
                   key={`asset_${asset.id}`}
                   dataKey={`asset_${asset.id}`}
-                  name={`Asset #${i + 1}: ${asset.name}`}
+                  name={getAssetDrawLabel(asset, i, 'Asset')}
                   stackId="lifetime"
                   fill={asset.color}
                   isAnimationActive={false}

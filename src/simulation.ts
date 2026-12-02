@@ -3,8 +3,46 @@ import {
   ProfileSimulationResult,
   YearlySimulationPoint,
   ExpenseProfile,
+  AssetSource,
 } from './types';
 import { DEFAULT_PLAN_DATA, PROFILE_COLOR_PALETTE } from './defaultData';
+
+/**
+ * Computes balance-proportional withdrawal weights summing to 100 across enabled assets
+ * (or equal weights if total enabled balance is 0). Disabled assets get 0.
+ */
+export function computeBalanceBasedWeights(
+  assets: Array<Pick<AssetSource, 'id' | 'balance' | 'enabled'>>
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  const enabled = assets.filter((a) => a.enabled);
+  for (const a of assets) {
+    result[a.id] = 0;
+  }
+  if (enabled.length === 0) return result;
+
+  const totalBalance = enabled.reduce(
+    (sum, a) => sum + Math.max(0, Number(a.balance) || 0),
+    0
+  );
+
+  let assigned = 0;
+  enabled.forEach((asset, idx) => {
+    if (idx === enabled.length - 1) {
+      result[asset.id] = Number(Math.max(0, 100 - assigned).toFixed(1));
+    } else {
+      const share =
+        totalBalance > 0
+          ? (Math.max(0, Number(asset.balance) || 0) / totalBalance) * 100
+          : 100 / enabled.length;
+      const rounded = Number(share.toFixed(1));
+      result[asset.id] = rounded;
+      assigned += rounded;
+    }
+  });
+
+  return result;
+}
 
 export function simulateRetirementPlan(data: RetirementPlanData): ProfileSimulationResult[] {
   const { assumptions, profiles, expenses, incomes, assets } = data;
@@ -158,7 +196,7 @@ export function simulateRetirementPlan(data: RetirementPlanData): ProfileSimulat
         }
       }
 
-      // Withdraw from assets in priority order to cover any nominalShortfall
+      // Withdraw from assets (either weighted across buckets together, or sequential priority order)
       const nominalAssetWithdrawals: Record<string, number> = {};
       for (const asset of assets) {
         nominalAssetWithdrawals[asset.id] = 0;
@@ -168,36 +206,122 @@ export function simulateRetirementPlan(data: RetirementPlanData): ProfileSimulat
       let totalNominalWithdrawalNet = 0;
       let totalNominalWithdrawalTaxes = 0;
 
+      const withdrawSequential = (pool: AssetSource[]) => {
+        for (const asset of pool) {
+          if (nominalShortfall <= 0.01) break;
+          const availBalance = runningBalances[asset.id] || 0;
+          if (availBalance <= 0) continue;
+
+          const taxRate = Math.min(95, Math.max(0, asset.withdrawalTaxRate)) / 100;
+          const netFraction = 1 - taxRate;
+          const requiredGross = nominalShortfall / netFraction;
+
+          if (availBalance >= requiredGross) {
+            runningBalances[asset.id] = availBalance - requiredGross;
+            nominalAssetWithdrawals[asset.id] += requiredGross;
+            totalNominalWithdrawalGross += requiredGross;
+            totalNominalWithdrawalNet += nominalShortfall;
+            totalNominalWithdrawalTaxes += requiredGross - nominalShortfall;
+            nominalShortfall = 0;
+          } else {
+            const netCovered = availBalance * netFraction;
+            runningBalances[asset.id] = 0;
+            nominalAssetWithdrawals[asset.id] += availBalance;
+            totalNominalWithdrawalGross += availBalance;
+            totalNominalWithdrawalNet += netCovered;
+            totalNominalWithdrawalTaxes += availBalance - netCovered;
+            nominalShortfall -= netCovered;
+          }
+        }
+      };
+
+      const withdrawWeighted = (pool: AssetSource[]) => {
+        let activePool = pool.filter(
+          (a) =>
+            (runningBalances[a.id] || 0) > 0.01 &&
+            Math.max(0, Number(a.withdrawalWeight) || 0) > 0
+        );
+
+        while (nominalShortfall > 0.01 && activePool.length > 0) {
+          const totalWeight = activePool.reduce(
+            (sum, a) => sum + Math.max(0, Number(a.withdrawalWeight) || 0),
+            0
+          );
+          if (totalWeight <= 0) break;
+
+          const weightedNetFactor = activePool.reduce((sum, a) => {
+            const w = Math.max(0, Number(a.withdrawalWeight) || 0);
+            const taxRate = Math.min(95, Math.max(0, a.withdrawalTaxRate)) / 100;
+            return sum + (w / totalWeight) * (1 - taxRate);
+          }, 0);
+          if (weightedNetFactor <= 0) break;
+
+          const totalRequiredGross = nominalShortfall / weightedNetFactor;
+          const cappedAssets = activePool.filter((a) => {
+            const w = Math.max(0, Number(a.withdrawalWeight) || 0);
+            const targetGross = totalRequiredGross * (w / totalWeight);
+            return targetGross >= (runningBalances[a.id] || 0) - 1e-6;
+          });
+
+          if (cappedAssets.length > 0) {
+            for (const asset of cappedAssets) {
+              const availBalance = runningBalances[asset.id] || 0;
+              if (availBalance <= 0) continue;
+              const taxRate = Math.min(95, Math.max(0, asset.withdrawalTaxRate)) / 100;
+              const netCovered = availBalance * (1 - taxRate);
+              runningBalances[asset.id] = 0;
+              nominalAssetWithdrawals[asset.id] += availBalance;
+              totalNominalWithdrawalGross += availBalance;
+              totalNominalWithdrawalNet += netCovered;
+              totalNominalWithdrawalTaxes += availBalance - netCovered;
+              nominalShortfall = Math.max(0, nominalShortfall - netCovered);
+            }
+            const cappedIds = new Set(cappedAssets.map((a) => a.id));
+            activePool = activePool.filter(
+              (a) => !cappedIds.has(a.id) && (runningBalances[a.id] || 0) > 0.01
+            );
+          } else {
+            for (const asset of activePool) {
+              const w = Math.max(0, Number(asset.withdrawalWeight) || 0);
+              const taxRate = Math.min(95, Math.max(0, asset.withdrawalTaxRate)) / 100;
+              const grossDraw = Math.min(
+                runningBalances[asset.id] || 0,
+                totalRequiredGross * (w / totalWeight)
+              );
+              const netCovered = grossDraw * (1 - taxRate);
+              runningBalances[asset.id] = Math.max(
+                0,
+                (runningBalances[asset.id] || 0) - grossDraw
+              );
+              nominalAssetWithdrawals[asset.id] += grossDraw;
+              totalNominalWithdrawalGross += grossDraw;
+              totalNominalWithdrawalNet += netCovered;
+              totalNominalWithdrawalTaxes += grossDraw - netCovered;
+            }
+            nominalShortfall = 0;
+          }
+        }
+
+        // If weighted buckets in this pass ran out (or all weights are 0), fall back to remaining buckets in this pass
+        if (nominalShortfall > 0.01) {
+          withdrawSequential(pool);
+        }
+      };
+
       // Pass 1: Assets where age >= minWithdrawalAge
       // Pass 2: Fallback to any remaining enabled assets if shortfall remains
       const pass1Assets = enabledAssets.filter((a) => age >= (a.minWithdrawalAge || 0));
       const pass2Assets = enabledAssets.filter((a) => age < (a.minWithdrawalAge || 0));
-      const orderedWithdrawalAssets = [...pass1Assets, ...pass2Assets];
 
-      for (const asset of orderedWithdrawalAssets) {
-        if (nominalShortfall <= 0.01) break;
-        const availBalance = runningBalances[asset.id] || 0;
-        if (availBalance <= 0) continue;
-
-        const taxRate = Math.min(95, Math.max(0, asset.withdrawalTaxRate)) / 100;
-        const netFraction = 1 - taxRate;
-        const requiredGross = nominalShortfall / netFraction;
-
-        if (availBalance >= requiredGross) {
-          runningBalances[asset.id] = availBalance - requiredGross;
-          nominalAssetWithdrawals[asset.id] += requiredGross;
-          totalNominalWithdrawalGross += requiredGross;
-          totalNominalWithdrawalNet += nominalShortfall;
-          totalNominalWithdrawalTaxes += requiredGross - nominalShortfall;
-          nominalShortfall = 0;
-        } else {
-          const netCovered = availBalance * netFraction;
-          runningBalances[asset.id] = 0;
-          nominalAssetWithdrawals[asset.id] += availBalance;
-          totalNominalWithdrawalGross += availBalance;
-          totalNominalWithdrawalNet += netCovered;
-          totalNominalWithdrawalTaxes += availBalance - netCovered;
-          nominalShortfall -= netCovered;
+      if (assumptions.useWithdrawalWeights) {
+        withdrawWeighted(pass1Assets);
+        if (nominalShortfall > 0.01) {
+          withdrawWeighted(pass2Assets);
+        }
+      } else {
+        withdrawSequential(pass1Assets);
+        if (nominalShortfall > 0.01) {
+          withdrawSequential(pass2Assets);
         }
       }
 
@@ -310,8 +434,57 @@ export function normalizeImportedJson(
 
   // Full plan format
   if (obj.assumptions && Array.isArray(obj.profiles) && Array.isArray(obj.expenses)) {
+    const rawAssumptions = obj.assumptions as Record<string, unknown>;
+    const mergedAssumptions = {
+      ...DEFAULT_PLAN_DATA.assumptions,
+      ...rawAssumptions,
+      useWithdrawalWeights: Boolean(rawAssumptions.useWithdrawalWeights),
+    };
+
+    const rawAssets = Array.isArray(obj.assets)
+      ? (obj.assets as Array<Record<string, unknown>>)
+      : currentData.assets.map((a) => ({ ...a } as Record<string, unknown>));
+
+    const prelimAssets = rawAssets.map((a, idx) => ({
+      id: String(a.id || `asset-${idx + 1}`),
+      balance: Number(a.balance) || 0,
+      enabled: a.enabled !== false,
+    }));
+    const fallbackWeights = computeBalanceBasedWeights(prelimAssets);
+
+    const normalizedAssets: AssetSource[] = rawAssets.map((a, idx) => {
+      const id = String(a.id || `asset-${idx + 1}`);
+      const rawWeight = a.withdrawalWeight;
+      const withdrawalWeight =
+        typeof rawWeight === 'number' && Number.isFinite(rawWeight) && rawWeight >= 0
+          ? rawWeight
+          : fallbackWeights[id] ?? 0;
+      return {
+        id,
+        name: String(a.name || `Asset Bucket ${idx + 1}`),
+        type: (a.type as AssetSource['type']) || 'Taxable Brokerage',
+        balance: Math.max(0, Number(a.balance) || 0),
+        expectedReturn: Number.isFinite(Number(a.expectedReturn))
+          ? Number(a.expectedReturn)
+          : 7.0,
+        annualContribution: Math.max(0, Number(a.annualContribution) || 0),
+        withdrawalPriority:
+          typeof a.withdrawalPriority === 'number' && Number.isFinite(a.withdrawalPriority)
+            ? a.withdrawalPriority
+            : idx + 1,
+        withdrawalWeight,
+        withdrawalTaxRate: Math.max(0, Number(a.withdrawalTaxRate) || 0),
+        minWithdrawalAge: Math.max(0, Number(a.minWithdrawalAge) || 0),
+        enabled: a.enabled !== false,
+        color:
+          typeof a.color === 'string' && a.color
+            ? a.color
+            : PROFILE_COLOR_PALETTE[(idx + 2) % PROFILE_COLOR_PALETTE.length],
+      };
+    });
+
     return {
-      assumptions: { ...DEFAULT_PLAN_DATA.assumptions, ...(obj.assumptions as object) },
+      assumptions: mergedAssumptions,
       profiles: obj.profiles as ExpenseProfile[],
       expenses: (obj.expenses as Record<string, unknown>[]).map((e, i) => {
         const sAge = typeof e.startAge === 'number' ? e.startAge : undefined;
@@ -333,9 +506,7 @@ export function normalizeImportedJson(
       incomes: Array.isArray(obj.incomes)
         ? (obj.incomes as RetirementPlanData['incomes'])
         : currentData.incomes,
-      assets: Array.isArray(obj.assets)
-        ? (obj.assets as RetirementPlanData['assets'])
-        : currentData.assets,
+      assets: normalizedAssets,
     };
   }
 

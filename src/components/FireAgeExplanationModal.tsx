@@ -522,7 +522,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Year-by-Year Portfolio % of Target, Spend % of Portfolio & Gap Analysis
+                  Year-by-Year Portfolio % of Target, Spend %, Net Withdrawal & Gap Analysis
                 </div>
                 <div className="text-[11px] text-slate-400">
                   Showing {displayTimeline.length} of {timeline.length} years (Age {assumptions.currentAge}–{assumptions.lifeExpectancy})
@@ -599,30 +599,39 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
               <table className="w-full text-left border-collapse text-xs 2xl:text-[13px] tabular-nums">
                 <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 text-[11px] uppercase tracking-wide text-slate-400 z-10 shadow-sm">
                   <tr>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 whitespace-nowrap">Age (Year)</th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">Start Portfolio</th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">Net Income</th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">Annual Spend</th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 whitespace-nowrap">Age (Year)</th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">Start Portfolio</th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">Net Income</th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">Annual Spend</th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">
                       Spend %
                       <div className="text-[10px] font-normal normal-case text-slate-500">
                         vs {swr}% SWR
                       </div>
                     </th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">
+                    <th
+                      className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap"
+                      title="Actual amount withdrawn from the portfolio after Net Income (including withdrawal taxes), plus percentage of Start Portfolio."
+                    >
+                      Net Withdrawal
+                      <div className="text-[10px] font-normal normal-case text-slate-500">
+                        Amt &amp; % of Port.
+                      </div>
+                    </th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">
                       {assumptions.showRealDollars ? 'Real Growth' : 'Market Growth'}
                     </th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap border-r border-slate-800/80">
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap border-r border-slate-800/80">
                       End Portfolio
                     </th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">FIRE Target</th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">FIRE Target</th>
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">
                       Gap ($)
                       <div className="text-[10px] font-normal normal-case text-slate-500">
                         Start vs Target
                       </div>
                     </th>
-                    <th className="py-2.5 px-2.5 xl:px-3 2xl:px-4 text-right min-w-[155px] 2xl:min-w-[180px] whitespace-nowrap">
+                    <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right min-w-[145px] 2xl:min-w-[170px] whitespace-nowrap">
                       % of Target & Gap %
                     </th>
                   </tr>
@@ -647,6 +656,12 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                         ? (pt.annualExpense / pt.totalPortfolioStart) * 100
                         : 0;
 
+                    const portfolioWithdrawal = pt.totalAssetWithdrawalGross;
+                    const withdrawalPctOfPort =
+                      pt.totalPortfolioStart > 0
+                        ? (portfolioWithdrawal / pt.totalPortfolioStart) * 100
+                        : 0;
+
                     return (
                       <tr
                         key={pt.age}
@@ -659,37 +674,43 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                             : 'hover:bg-slate-900/60'
                         }`}
                       >
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 font-semibold text-white whitespace-nowrap">
-                          Age {pt.age}{' '}
-                          <span className="text-slate-500 font-normal">
-                            ({pt.year})
-                          </span>
-                          {isMilestoneRow && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-sans font-bold">
-                              ★ FIRE REACHED
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 font-semibold text-white whitespace-nowrap">
+                          <div>
+                            Age {pt.age}{' '}
+                            <span className="text-slate-500 font-normal">
+                              ({pt.year})
                             </span>
-                          )}
-                          {isClosestRow && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-sans font-bold">
-                              ★ CLOSEST ({pctOfTarget.toFixed(1)}%)
-                            </span>
-                          )}
-                          {isRetireRow && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-sans font-semibold">
-                              Retire
-                            </span>
+                          </div>
+                          {(isMilestoneRow || isClosestRow || isRetireRow) && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
+                              {isMilestoneRow && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-sans font-bold leading-none">
+                                  ★ FIRE REACHED
+                                </span>
+                              )}
+                              {isClosestRow && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-sans font-bold leading-none">
+                                  ★ CLOSEST ({pctOfTarget.toFixed(1)}%)
+                                </span>
+                              )}
+                              {isRetireRow && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-sans font-semibold leading-none">
+                                  Retire
+                                </span>
+                              )}
+                            </div>
                           )}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right text-slate-300 whitespace-nowrap">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right text-slate-300 whitespace-nowrap">
                           {formatCurrency(pt.totalPortfolioStart)}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right text-sky-400 whitespace-nowrap">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right text-sky-400 whitespace-nowrap">
                           {formatCurrency(pt.netIncome)}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right text-slate-200 whitespace-nowrap">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right text-slate-200 whitespace-nowrap">
                           {formatCurrency(pt.annualExpense)}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">
                           <span
                             className={`font-semibold ${
                               spendPctOfPort <= swr
@@ -703,24 +724,60 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                           </span>
                         </td>
                         <td
-                          className={`py-2 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap ${
+                          className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap"
+                          title={
+                            portfolioWithdrawal > 0.5
+                              ? pt.withdrawalTaxes > 0.5
+                                ? `Withdrawn from portfolio: ${formatCurrency(portfolioWithdrawal)} (${formatCurrency(pt.totalAssetWithdrawalNet)} for expenses + ${formatCurrency(pt.withdrawalTaxes)} withdrawal tax) — ${withdrawalPctOfPort.toFixed(2)}% of Start Portfolio`
+                                : `Withdrawn from portfolio: ${formatCurrency(portfolioWithdrawal)} (${withdrawalPctOfPort.toFixed(2)}% of Start Portfolio)`
+                              : pt.scheduledContributions + pt.surplusReinvested > 0.5
+                              ? `No portfolio withdrawal (income covered expenses; +${formatCurrency(pt.scheduledContributions + pt.surplusReinvested)} added to portfolio)`
+                              : 'No portfolio withdrawal'
+                          }
+                        >
+                          {portfolioWithdrawal > 0.5 ? (
+                            <div className="flex flex-col items-end leading-tight">
+                              <span className="font-semibold text-amber-200">
+                                {formatCurrency(portfolioWithdrawal)}
+                              </span>
+                              <span
+                                className={`text-[11px] font-semibold mt-0.5 ${
+                                  withdrawalPctOfPort <= swr
+                                    ? 'text-emerald-400'
+                                    : withdrawalPctOfPort <= swr + 1.0
+                                    ? 'text-amber-300'
+                                    : 'text-rose-300'
+                                }`}
+                              >
+                                {withdrawalPctOfPort.toFixed(2)}%
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-end leading-tight text-slate-500">
+                              <span>$0</span>
+                              <span className="text-[11px] mt-0.5">0.00%</span>
+                            </div>
+                          )}
+                        </td>
+                        <td
+                          className={`py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap ${
                             pt.investmentGrowth >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
                           {pt.investmentGrowth >= 0 ? '+' : '-'}
                           {formatCurrency(Math.abs(pt.investmentGrowth))}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right font-bold text-white whitespace-nowrap border-r border-slate-800/60">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right font-bold text-white whitespace-nowrap border-r border-slate-800/60">
                           {formatCurrency(pt.totalPortfolioEnd)}
                         </td>
                         <td
-                          className="py-2 px-2.5 xl:px-3 2xl:px-4 text-right whitespace-nowrap"
+                          className="py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap"
                           style={{ color: profile.color }}
                         >
                           {formatCurrency(pt.fireTargetForAge)}
                         </td>
                         <td
-                          className={`py-2 px-2.5 xl:px-3 2xl:px-4 text-right font-semibold whitespace-nowrap ${
+                          className={`py-2 px-2 xl:px-2.5 2xl:px-3.5 text-right font-semibold whitespace-nowrap ${
                             gapDollars >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
@@ -728,7 +785,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                             ? `+${formatCurrency(gapDollars)}`
                             : `-${formatCurrency(Math.abs(gapDollars))}`}
                         </td>
-                        <td className="py-2 px-2.5 xl:px-3 2xl:px-4 whitespace-nowrap">
+                        <td className="py-2 px-2 xl:px-2.5 2xl:px-3.5 whitespace-nowrap">
                           <div className="flex flex-col items-end gap-1">
                             <div className="flex items-center gap-1.5 text-xs">
                               <span
@@ -750,7 +807,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                                 ({gapPct >= 0 ? `+${gapPct.toFixed(1)}%` : `${gapPct.toFixed(1)}%`})
                               </span>
                             </div>
-                            <div className="w-28 2xl:w-36 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                            <div className="w-24 2xl:w-32 h-1.5 rounded-full bg-slate-800 overflow-hidden">
                               <div
                                 className={`h-full rounded-full ${
                                   pctOfTarget >= 100

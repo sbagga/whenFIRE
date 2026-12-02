@@ -17,7 +17,7 @@ import {
   PlanAssumptions,
 } from '../types';
 import { PROFILE_COLOR_PALETTE } from '../defaultData';
-import { formatCurrency } from '../simulation';
+import { formatCurrency, computeBalanceBasedWeights } from '../simulation';
 import { FormattedNumberInput } from './FormattedNumberInput';
 import {
   trackEvent,
@@ -64,6 +64,12 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
   const sortedAssets = [...assets].sort(
     (a, b) => a.withdrawalPriority - b.withdrawalPriority
   );
+
+  const useWithdrawalWeights = Boolean(assumptions.useWithdrawalWeights);
+
+  const totalEnabledWeight = assets
+    .filter((a) => a.enabled)
+    .reduce((sum, a) => sum + Math.max(0, Number(a.withdrawalWeight) || 0), 0);
 
   const totalAssets = assets
     .filter((a) => a.enabled)
@@ -132,7 +138,93 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
         asset_type: target?.type || 'unknown',
         rate_bucket: bucketRate(Number(value)),
       });
+    } else if (field === 'withdrawalWeight') {
+      trackDebouncedEvent(`asset_weight_${id}`, 'asset_edit', {
+        field: 'withdrawalWeight',
+        asset_type: target?.type || 'unknown',
+      });
     }
+  };
+
+  const handleToggleWithdrawalWeights = (checked: boolean) => {
+    onUpdateAssumptions({
+      ...assumptions,
+      useWithdrawalWeights: checked,
+    });
+    if (checked && totalEnabledWeight <= 0) {
+      const defaults = computeBalanceBasedWeights(assets);
+      onUpdateAssets(
+        assets.map((a) => ({
+          ...a,
+          withdrawalWeight: defaults[a.id] ?? 0,
+        }))
+      );
+    }
+    trackEvent('assumption_change', {
+      parameter: 'use_withdrawal_weights',
+      enabled: checked,
+    });
+  };
+
+  const handleMatchBalanceWeights = () => {
+    const defaults = computeBalanceBasedWeights(assets);
+    onUpdateAssets(
+      assets.map((a) => ({
+        ...a,
+        withdrawalWeight: defaults[a.id] ?? 0,
+      }))
+    );
+    trackEvent('asset_weights_preset', { preset: 'match_balances' });
+  };
+
+  const handleEqualWeights = () => {
+    const enabledIds = assets.filter((a) => a.enabled).map((a) => a.id);
+    if (enabledIds.length === 0) return;
+    const perAsset = Number((100 / enabledIds.length).toFixed(1));
+    let assigned = 0;
+    const weightMap: Record<string, number> = {};
+    enabledIds.forEach((id, idx) => {
+      if (idx === enabledIds.length - 1) {
+        weightMap[id] = Number(Math.max(0, 100 - assigned).toFixed(1));
+      } else {
+        weightMap[id] = perAsset;
+        assigned += perAsset;
+      }
+    });
+    onUpdateAssets(
+      assets.map((a) => ({
+        ...a,
+        withdrawalWeight: a.enabled ? weightMap[a.id] ?? 0 : 0,
+      }))
+    );
+    trackEvent('asset_weights_preset', { preset: 'equal_split' });
+  };
+
+  const handleNormalizeWeights = () => {
+    if (totalEnabledWeight <= 0) return;
+    const positiveEnabled = assets.filter(
+      (a) => a.enabled && Math.max(0, Number(a.withdrawalWeight) || 0) > 0
+    );
+    let assigned = 0;
+    const weightMap: Record<string, number> = {};
+    positiveEnabled.forEach((asset, idx) => {
+      if (idx === positiveEnabled.length - 1) {
+        weightMap[asset.id] = Number(Math.max(0, 100 - assigned).toFixed(1));
+      } else {
+        const scaled = Number(
+          (((Number(asset.withdrawalWeight) || 0) / totalEnabledWeight) * 100).toFixed(1)
+        );
+        weightMap[asset.id] = scaled;
+        assigned += scaled;
+      }
+    });
+    onUpdateAssets(
+      assets.map((a) => ({
+        ...a,
+        withdrawalWeight: a.enabled ? weightMap[a.id] ?? 0 : a.withdrawalWeight,
+      }))
+    );
+    trackEvent('asset_weights_preset', { preset: 'normalize_100' });
   };
 
   const handleMoveAssetPriority = (index: number, direction: -1 | 1) => {
@@ -167,6 +259,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
       expectedReturn: 7.0,
       annualContribution: 12000,
       withdrawalPriority: nextPriority,
+      withdrawalWeight: 20,
       withdrawalTaxRate: 15,
       minWithdrawalAge: 0,
       enabled: true,
@@ -268,7 +361,9 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               Assets
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Configure your investment buckets, expected returns, tax drag on withdrawal, and the exact priority order in which retirement shortfalls are drawn.
+              {useWithdrawalWeights
+                ? 'Configure your investment buckets, expected returns, tax drag on withdrawal, and the withdrawal weights used to draw proportionally across buckets together.'
+                : 'Configure your investment buckets, expected returns, tax drag on withdrawal, and the exact priority order in which retirement shortfalls are drawn.'}
             </p>
           </div>
           <button
@@ -359,13 +454,101 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
           )}
         </div>
 
+        {/* Withdrawal Weights Setting */}
+        <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/30 text-xs text-slate-300">
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useWithdrawalWeights}
+              onChange={(e) => handleToggleWithdrawalWeights(e.target.checked)}
+              className="mt-0.5 rounded border-slate-700 bg-slate-900 text-emerald-500 cursor-pointer"
+            />
+            <div>
+              <span className="font-medium text-white">
+                Add withdrawal weights (draw from all eligible assets together)
+              </span>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {useWithdrawalWeights
+                  ? 'Withdrawals are split across unlocked asset buckets by their weights instead of draining one bucket at a time. Buckets below Min Age or already depleted are skipped and their share redistributes proportionally.'
+                  : 'Currently withdrawing sequentially one asset after another by Draw Order. Check to assign weights and draw across buckets together.'}
+              </p>
+            </div>
+          </label>
+          {useWithdrawalWeights && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px]">
+                Total Weight:{' '}
+                <strong
+                  className={
+                    totalEnabledWeight > 0 ? 'text-emerald-400' : 'text-amber-400'
+                  }
+                >
+                  {Number(totalEnabledWeight.toFixed(1))}
+                </strong>
+                {totalEnabledWeight > 0 &&
+                  Math.abs(totalEnabledWeight - 100) > 0.05 && (
+                    <span className="text-slate-400 font-sans">
+                      {' '}
+                      (auto-normalized)
+                    </span>
+                  )}
+                {totalEnabledWeight <= 0 && (
+                  <span className="text-amber-300 font-sans">
+                    {' '}
+                    (add positive weights)
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={handleMatchBalanceWeights}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-medium transition cursor-pointer"
+                title="Set each enabled bucket's withdrawal weight to match its share of current portfolio balances"
+              >
+                Match Balances
+              </button>
+              <button
+                type="button"
+                onClick={handleEqualWeights}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-medium transition cursor-pointer"
+                title="Split withdrawal weights equally across enabled buckets"
+              >
+                Equal Split
+              </button>
+              {totalEnabledWeight > 0 &&
+                Math.abs(totalEnabledWeight - 100) > 0.05 && (
+                  <button
+                    type="button"
+                    onClick={handleNormalizeWeights}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer"
+                    title="Scale current weights proportionally so they sum to 100"
+                  >
+                    Normalize to 100%
+                  </button>
+                )}
+            </div>
+          )}
+        </div>
+
         {/* Assets Table */}
         <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-900/90 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
                 <th className="py-3 px-3 text-center w-10">On</th>
-                <th className="py-3 px-3 text-center w-24">Draw Order</th>
+                {useWithdrawalWeights ? (
+                  <th
+                    className="py-3 px-3 text-center min-w-[135px]"
+                    title="Relative withdrawal weight for this bucket. Weights are automatically normalized across eligible unlocked buckets."
+                  >
+                    Draw Weight
+                    <div className="text-[9px] font-normal normal-case tracking-normal text-slate-500">
+                      Share of draw
+                    </div>
+                  </th>
+                ) : (
+                  <th className="py-3 px-3 text-center w-24">Draw Order</th>
+                )}
                 <th className="py-3 px-3 min-w-[180px]">Asset Bucket Name</th>
                 <th className="py-3 px-3 min-w-[160px]">Account Type</th>
                 <th className="py-3 px-3 text-right min-w-[140px]">
@@ -393,7 +576,12 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70 text-sm">
-              {sortedAssets.map((asset, idx) => (
+              {sortedAssets.map((asset, idx) => {
+                const effectiveWeightPct =
+                  asset.enabled && totalEnabledWeight > 0
+                    ? ((Math.max(0, Number(asset.withdrawalWeight) || 0) / totalEnabledWeight) * 100)
+                    : 0;
+                return (
                 <tr
                   key={asset.id}
                   className={`transition ${
@@ -411,32 +599,64 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                     />
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="flex items-center justify-center gap-1">
-                      <span
-                        className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-slate-950"
-                        style={{ backgroundColor: asset.color }}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="flex flex-col">
-                        <button
-                          onClick={() => handleMoveAssetPriority(idx, -1)}
-                          disabled={idx === 0}
-                          className="text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
-                          title="Draw earlier"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleMoveAssetPriority(idx, 1)}
-                          disabled={idx === sortedAssets.length - 1}
-                          className="text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
-                          title="Draw later"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
+                    {useWithdrawalWeights ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: asset.color }}
+                        />
+                        <div className="flex flex-col items-end">
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            max="1000"
+                            aria-label={`Withdrawal weight for ${asset.name}`}
+                            value={asset.withdrawalWeight ?? 0}
+                            onChange={(e) =>
+                              handleUpdateAsset(
+                                asset.id,
+                                'withdrawalWeight',
+                                Math.max(0, Number(e.target.value))
+                              )
+                            }
+                            className="w-20 text-right px-2 py-1 rounded-lg bg-slate-900 border border-emerald-500/40 text-white text-sm font-mono focus:border-emerald-400 focus:outline-none"
+                          />
+                          <span className="text-[10px] font-mono text-slate-400 mt-0.5">
+                            {asset.enabled
+                              ? `${effectiveWeightPct.toFixed(effectiveWeightPct % 1 === 0 ? 0 : 1)}% share`
+                              : 'disabled'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="flex items-center justify-center gap-1">
+                        <span
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-slate-950"
+                          style={{ backgroundColor: asset.color }}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="flex flex-col">
+                          <button
+                            onClick={() => handleMoveAssetPriority(idx, -1)}
+                            disabled={idx === 0}
+                            className="text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                            title="Draw earlier"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleMoveAssetPriority(idx, 1)}
+                            disabled={idx === sortedAssets.length - 1}
+                            className="text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                            title="Draw later"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </td>
                   <td className="py-2.5 px-3">
                     <input
@@ -560,7 +780,8 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -63,6 +63,8 @@ export interface AssetSource {
   annualContribution: number;
   /** Order in which assets are tapped for retirement withdrawals (1 = first) */
   withdrawalPriority: number;
+  /** Relative weight for proportional withdrawals across assets when useWithdrawalWeights is enabled */
+  withdrawalWeight: number;
   /** Effective tax drag (%) on withdrawals from this bucket */
   withdrawalTaxRate: number;
   /** Preferred minimum age before tapping this bucket (fallback allows earlier if others depleted) */
@@ -80,6 +82,8 @@ export interface PlanAssumptions {
   reinvestSurplusIncome: boolean;
   surplusTargetAssetId: string;
   showRealDollars: boolean;
+  /** When true, draw from eligible assets proportionally by withdrawalWeight instead of sequential priority order */
+  useWithdrawalWeights: boolean;
 }
 
 export interface RetirementPlanData {
