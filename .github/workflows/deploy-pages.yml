@@ -42,7 +42,7 @@ jobs:
             if [ -n "${!key}" ]; then
               echo "$key: configured"
             else
-              echo "$key: not set"
+              echo "::warning::$key is not set in GitHub Actions Variables or Secrets"
             fi
           done
           npm run build
