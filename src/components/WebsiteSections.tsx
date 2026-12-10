@@ -7,6 +7,7 @@ import {
   Home,
   Sprout,
   Check,
+  Cloud,
 } from 'lucide-react';
 import { SampleProfilePreset } from '../types';
 import {
@@ -14,12 +15,17 @@ import {
   getSampleProfileSummary,
 } from '../sampleProfiles';
 import { formatCurrency } from '../simulation';
+import { useAuth } from '../AuthContext';
+import { GoogleGIcon } from './CloudAccountMenu';
 
 export type SimulatorSection = 'dashboard' | 'expenses' | 'assets-income';
 
 interface LandingPageProps {
   activePresetId: string | null;
   isPlanModified: boolean;
+  savedCloudProfileCount: number;
+  onRequestGoogleSignIn: (source: string) => void;
+  onOpenCloudMenu: () => void;
   onSelectSampleProfile: (
     preset: SampleProfilePreset,
     source: 'landing_tile' | 'header_menu' | 'reset_button'
@@ -38,9 +44,14 @@ const PRESET_ICONS: Record<string, React.ReactNode> = {
 export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
   activePresetId,
   isPlanModified,
+  savedCloudProfileCount,
+  onRequestGoogleSignIn,
+  onOpenCloudMenu,
   onSelectSampleProfile,
   onOpenSimulator,
 }) => {
+  const { user, signingIn } = useAuth();
+
   return (
     <div className="flex-1 flex flex-col bg-slate-950">
       {/* Clean Hero Section */}
@@ -69,6 +80,34 @@ export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
               <span>Open Simulator</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={onOpenCloudMenu}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-semibold transition cursor-pointer"
+              >
+                <Cloud className="w-4 h-4 text-emerald-400" />
+                <span>
+                  {user.displayName?.split(' ')[0] || 'Account'} ·{' '}
+                  {savedCloudProfileCount === 1
+                    ? '1 saved profile'
+                    : `${savedCloudProfileCount} saved profiles`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => onRequestGoogleSignIn('landing_hero')}
+                className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-semibold transition cursor-pointer disabled:opacity-60"
+              >
+                <GoogleGIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  {signingIn ? 'Signing in...' : 'Sign in with Google to Save'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -178,7 +217,8 @@ export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
                       ))}
                     </ul>
                   </div>
-                </div>
+                </div>; optional Google Sign-In saves profiles privately to
+            your account
 
                 {/* Footer: Target Retire & Action */}
                 <div className="px-5 py-3.5 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold">

@@ -3,3 +3,6 @@ dist
 tsconfig.tsbuildinfo
 expenses.json
 retirement-plan.json
+.env
+.env.local
+.env.*.local

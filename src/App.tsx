@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import {
   BarChart2,
   Sliders,
@@ -13,8 +13,10 @@ import {
   ChevronDown,
   Sun,
   Moon,
+  CloudUpload,
 } from 'lucide-react';
 import { useTheme } from './ThemeContext';
+import { useAuth } from './AuthContext';
 import { RetirementPlanData, SampleProfilePreset } from './types';
 import {
   DEFAULT_PLAN_DATA,
@@ -36,10 +38,22 @@ import { AssetsAndIncomeSection } from './components/AssetsAndIncomeSection';
 import { ComparisonGraphsSection } from './components/ComparisonGraphsSection';
 import { InflationHistoryModal } from './components/InflationHistoryModal';
 import { SampleProfileConfirmModal } from './components/SampleProfileConfirmModal';
+import { CloudAccountMenu, GoogleGIcon } from './components/CloudAccountMenu';
+import { CloudSyncModal } from './components/CloudSyncModal';
 import {
   WhenFireLandingPage,
   SimulatorSection,
 } from './components/WebsiteSections';
+import {
+  SavedCloudProfile,
+  deleteCloudProfile,
+  formatFirebaseError,
+  getActiveCloudProfileId,
+  listCloudProfiles,
+  sanitizeProfileName,
+  saveCloudProfile,
+  setActiveCloudProfileId,
+} from './services/cloudProfiles';
 import {
   trackEvent,
   trackPageView,
@@ -51,8 +65,16 @@ import {
 
 const STORAGE_KEY = 'whenfire_retirement_plan_v2';
 const ACTIVE_PRESET_KEY = 'whenfire_active_preset_v2';
+const CLOUD_AUTOSAVE_KEY = 'whenfire_cloud_autosave_v1';
 
 type ActiveView = 'welcome' | SimulatorSection;
+
+const VIEW_TITLES: Record<ActiveView, string> = {
+  welcome: 'whenFIRE.fyi — Retire Informed | Free FIRE & FatFIRE Calculator',
+  dashboard: 'Net Worth & FIRE Simulator — whenFIRE.fyi',
+  expenses: 'Expenses & Lifestyle Profiles — whenFIRE.fyi',
+  'assets-income': 'Assets & Income Streams — whenFIRE.fyi',
+};
 
 function getInitialView(): ActiveView {
   if (typeof window === 'undefined') return 'welcome';
@@ -65,6 +87,11 @@ function getInitialView(): ActiveView {
 
 export const App: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
+  const {
+    user,
+    isConfigured: isFirebaseConfigured,
+    signInWithGoogle,
+  } = useAuth();
   const [planData, setPlanData] = useState<RetirementPlanData>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -101,15 +128,50 @@ export const App: React.FC = () => {
   const [customFilename, setCustomFilename] = useState<string>('retirement-plan.json');
   const [showSaveMenu, setShowSaveMenu] = useState<boolean>(false);
   const [showSampleMenu, setShowSampleMenu] = useState<boolean>(false);
+  const [showCloudMenu, setShowCloudMenu] = useState<boolean>(false);
+  const [showFirebaseSetupModal, setShowFirebaseSetupModal] = useState<boolean>(false);
   const [showInflationModal, setShowInflationModal] = useState<boolean>(false);
   const [pendingPreset, setPendingPreset] = useState<{
     preset: SampleProfilePreset;
     source: 'landing_tile' | 'header_menu' | 'reset_button';
   } | null>(null);
+
+  // Cloud profile sync state (Firestore: users/{uid}/plans/{planId})
+  const [cloudProfiles, setCloudProfiles] = useState<SavedCloudProfile[]>([]);
+  const [activeCloudProfileId, setActiveCloudProfileIdState] = useState<string | null>(null);
+  const [cloudProfileName, setCloudProfileName] = useState<string>('My Retirement Plan');
+  const [lastSyncedPlanJson, setLastSyncedPlanJson] = useState<string | null>(null);
+  const [lastSyncedName, setLastSyncedName] = useState<string | null>(null);
+  const [cloudBusy, setCloudBusy] = useState<boolean>(false);
+  const [cloudLoadingList, setCloudLoadingList] = useState<boolean>(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [pendingCloudSync, setPendingCloudSync] = useState<SavedCloudProfile | null>(null);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(CLOUD_AUTOSAVE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveMenuRef = useRef<HTMLDivElement | null>(null);
   const sampleMenuRef = useRef<HTMLDivElement | null>(null);
   const hasTrackedFirstCustomEdit = useRef<boolean>(false);
+  const loadedUidRef = useRef<string | null>(null);
+  const latestPlanDataRef = useRef<RetirementPlanData>(planData);
+  const latestIsModifiedRef = useRef<boolean>(false);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((message: string, durationMs = 3500) => {
+    setSaveStatus(message);
+    if (statusTimerRef.current) {
+      clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = setTimeout(() => {
+      setSaveStatus(null);
+    }, durationMs);
+  }, []);
 
   const simulationResults = useMemo(
     () => simulateRetirementPlan(planData),
@@ -127,6 +189,281 @@ export const App: React.FC = () => {
   const isPlanModified = useMemo(
     () => isPlanModifiedFromPresets(planData, activePresetId),
     [planData, activePresetId]
+  );
+
+  latestPlanDataRef.current = planData;
+  latestIsModifiedRef.current = isPlanModified;
+
+  const currentPlanJson = useMemo(() => JSON.stringify(planData), [planData]);
+
+  const hasUnsavedCloudChanges = useMemo(() => {
+    if (!activeCloudProfileId || lastSyncedPlanJson === null) return true;
+    return (
+      currentPlanJson !== lastSyncedPlanJson ||
+      sanitizeProfileName(cloudProfileName) !== (lastSyncedName || '')
+    );
+  }, [
+    activeCloudProfileId,
+    lastSyncedPlanJson,
+    currentPlanJson,
+    cloudProfileName,
+    lastSyncedName,
+  ]);
+
+  const applyCloudProfileToWorkspace = useCallback(
+    (profile: SavedCloudProfile, options?: { openDashboard?: boolean; silent?: boolean }) => {
+      const cloned = clonePlanData(profile.planData);
+      setPlanData(cloned);
+      setActivePresetId(profile.activePresetId);
+      setActiveCloudProfileIdState(profile.id);
+      setCloudProfileName(profile.name);
+      setLastSyncedPlanJson(JSON.stringify(cloned));
+      setLastSyncedName(profile.name);
+      setPendingCloudSync(null);
+      setShowCloudMenu(false);
+      if (options?.openDashboard) {
+        setLastSimulatorTab('dashboard');
+        setActiveView('dashboard');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (!options?.silent) {
+        showToast(`Loaded "${profile.name}" from Cloud`);
+      }
+    },
+    [showToast]
+  );
+
+  const refreshCloudProfiles = useCallback(async (uid: string) => {
+    setCloudLoadingList(true);
+    setCloudError(null);
+    try {
+      const profiles = await listCloudProfiles(uid);
+      setCloudProfiles(profiles);
+    } catch (err) {
+      setCloudError(formatFirebaseError(err));
+    } finally {
+      setCloudLoadingList(false);
+    }
+  }, []);
+
+  // Sync saved cloud profiles when Google user signs in or out
+  useEffect(() => {
+    if (!user) {
+      loadedUidRef.current = null;
+      setCloudProfiles([]);
+      setActiveCloudProfileIdState(null);
+      setLastSyncedPlanJson(null);
+      setLastSyncedName(null);
+      setPendingCloudSync(null);
+      setCloudError(null);
+      setShowCloudMenu(false);
+      return;
+    }
+
+    if (loadedUidRef.current === user.uid) return;
+    loadedUidRef.current = user.uid;
+
+    let cancelled = false;
+    setCloudLoadingList(true);
+    setCloudError(null);
+
+    void Promise.all([
+      listCloudProfiles(user.uid),
+      getActiveCloudProfileId(user.uid),
+    ])
+      .then(([profiles, savedActiveId]) => {
+        if (cancelled) return;
+        setCloudProfiles(profiles);
+
+        if (profiles.length === 0) {
+          setActiveCloudProfileIdState(null);
+          setLastSyncedPlanJson(null);
+          setLastSyncedName(null);
+          return;
+        }
+
+        const preferred =
+          (savedActiveId
+            ? profiles.find((p) => p.id === savedActiveId)
+            : undefined) || profiles[0];
+
+        const localJson = JSON.stringify(latestPlanDataRef.current);
+        const preferredJson = JSON.stringify(clonePlanData(preferred.planData));
+
+        if (localJson === preferredJson) {
+          // Local browser already matches the saved cloud profile (e.g. page reload)
+          setActiveCloudProfileIdState(preferred.id);
+          setCloudProfileName(preferred.name);
+          setLastSyncedPlanJson(preferredJson);
+          setLastSyncedName(preferred.name);
+          return;
+        }
+
+        if (!latestIsModifiedRef.current) {
+          // Local browser only has an unmodified sample preset -> load cloud profile automatically
+          applyCloudProfileToWorkspace(preferred, { openDashboard: false });
+          trackEvent('cloud_profile_load', { source: 'auto_sign_in' });
+        } else {
+          // Local browser has custom edits AND cloud has saved profiles -> ask cleanly
+          setPendingCloudSync(preferred);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCloudError(formatFirebaseError(err));
+      })
+      .finally(() => {
+        if (!cancelled) setCloudLoadingList(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, applyCloudProfileToWorkspace]);
+
+  const handleSaveCloudProfile = useCallback(
+    async (options?: {
+      asNew?: boolean;
+      overrideName?: string;
+      silent?: boolean;
+      source?: string;
+    }) => {
+      if (!user) return;
+      const asNew = Boolean(options?.asNew);
+      const existing =
+        !asNew && activeCloudProfileId
+          ? cloudProfiles.find((p) => p.id === activeCloudProfileId) || null
+          : null;
+
+      const baseName = options?.overrideName ?? cloudProfileName;
+      const targetName =
+        asNew && existing && sanitizeProfileName(baseName) === existing.name
+          ? sanitizeProfileName(`${existing.name} (Copy)`)
+          : sanitizeProfileName(baseName);
+
+      setCloudBusy(true);
+      setCloudError(null);
+      try {
+        const saved = await saveCloudProfile(user.uid, {
+          id: existing?.id,
+          name: targetName,
+          planData: latestPlanDataRef.current,
+          activePresetId,
+          createdAt: existing?.createdAt,
+        });
+
+        setCloudProfiles((prev) => {
+          const rest = prev.filter((p) => p.id !== saved.id);
+          return [saved, ...rest];
+        });
+        setActiveCloudProfileIdState(saved.id);
+        setCloudProfileName(saved.name);
+        setLastSyncedPlanJson(JSON.stringify(latestPlanDataRef.current));
+        setLastSyncedName(saved.name);
+        setPendingCloudSync(null);
+
+        trackEvent('cloud_profile_save', {
+          mode: existing ? 'update' : 'create',
+          source: options?.source || 'cloud_menu',
+          profile_count: latestPlanDataRef.current.profiles.length,
+        });
+
+        if (!options?.silent) {
+          showToast(`Saved "${saved.name}" to Cloud`);
+        }
+      } catch (err) {
+        setCloudError(formatFirebaseError(err));
+        setShowCloudMenu(true);
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [user, activeCloudProfileId, cloudProfiles, cloudProfileName, activePresetId, showToast]
+  );
+
+  const handleLoadCloudProfile = useCallback(
+    (profile: SavedCloudProfile) => {
+      applyCloudProfileToWorkspace(profile, { openDashboard: true });
+      trackEvent('cloud_profile_load', { source: 'cloud_menu' });
+      if (user) {
+        void setActiveCloudProfileId(user.uid, profile.id).catch(() => {
+          // Non-blocking pointer update
+        });
+      }
+    },
+    [applyCloudProfileToWorkspace, user]
+  );
+
+  const handleDeleteCloudProfile = useCallback(
+    async (profile: SavedCloudProfile) => {
+      if (!user) return;
+      setCloudBusy(true);
+      setCloudError(null);
+      try {
+        const wasActive = profile.id === activeCloudProfileId;
+        await deleteCloudProfile(user.uid, profile.id, wasActive);
+        setCloudProfiles((prev) => prev.filter((p) => p.id !== profile.id));
+        if (wasActive) {
+          setActiveCloudProfileIdState(null);
+          setLastSyncedPlanJson(null);
+          setLastSyncedName(null);
+        }
+        trackEvent('cloud_profile_delete', {});
+        showToast(`Deleted "${profile.name}" from Cloud`);
+      } catch (err) {
+        setCloudError(formatFirebaseError(err));
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [user, activeCloudProfileId, showToast]
+  );
+
+  const handleToggleAutoSave = useCallback((enabled: boolean) => {
+    setAutoSaveEnabled(enabled);
+    try {
+      localStorage.setItem(CLOUD_AUTOSAVE_KEY, enabled ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
+    trackEvent('cloud_autosave_toggle', { enabled });
+  }, []);
+
+  // Optional debounced auto-save when a cloud profile is actively loaded
+  useEffect(() => {
+    if (
+      !user ||
+      !autoSaveEnabled ||
+      !activeCloudProfileId ||
+      !hasUnsavedCloudChanges ||
+      cloudBusy ||
+      pendingCloudSync
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void handleSaveCloudProfile({ silent: true, source: 'auto_save' });
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [
+    user,
+    autoSaveEnabled,
+    activeCloudProfileId,
+    hasUnsavedCloudChanges,
+    cloudBusy,
+    pendingCloudSync,
+    handleSaveCloudProfile,
+  ]);
+
+  const handleRequestGoogleSignIn = useCallback(
+    (source: string) => {
+      if (!isFirebaseConfigured) {
+        setShowFirebaseSetupModal(true);
+        return;
+      }
+      void signInWithGoogle(source);
+    },
+    [isFirebaseConfigured, signInWithGoogle]
   );
 
   const openSimulatorSection = (section: SimulatorSection, source = 'tab_bar') => {
@@ -150,6 +487,7 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    document.title = VIEW_TITLES[activeView];
     trackPageView(activeView, {
       active_preset: activePresetId || 'custom',
       is_plan_modified: isPlanModified,
@@ -206,6 +544,10 @@ export const App: React.FC = () => {
     const summary = getSampleProfileSummary(preset);
     setPlanData(clonePlanData(preset.data));
     setActivePresetId(preset.id);
+    // Detach active cloud profile so browsing a sample preset never auto-overwrites a saved plan
+    setActiveCloudProfileIdState(null);
+    setLastSyncedPlanJson(null);
+    setLastSyncedName(null);
     setPendingPreset(null);
     openSimulatorSection('dashboard', `preset_${source}`);
     trackEvent('sample_profile_loaded', {
@@ -216,8 +558,7 @@ export const App: React.FC = () => {
       portfolio_bucket: bucketCurrency(summary.totalAssets),
       income_bucket: bucketCurrency(summary.annualGrossIncome),
     });
-    setSaveStatus(`Loaded "${preset.title}"`);
-    setTimeout(() => setSaveStatus(null), 3500);
+    showToast(`Loaded "${preset.title}"`);
   };
 
   const handleRequestLoadPreset = (
@@ -356,6 +697,10 @@ export const App: React.FC = () => {
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(String(event.target?.result || '{}'));
+        // Detach active cloud profile so imported files aren't silently auto-overwritten onto an older plan
+        setActiveCloudProfileIdState(null);
+        setLastSyncedPlanJson(null);
+        setLastSyncedName(null);
         const normalized = normalizeImportedJson(parsed, planData);
         setPlanData(normalized);
         setActivePresetId(null);
@@ -466,6 +811,7 @@ export const App: React.FC = () => {
                   const next = !showSampleMenu;
                   setShowSampleMenu(next);
                   setShowSaveMenu(false);
+                  setShowCloudMenu(false);
                   if (next) {
                     trackEvent('sample_profiles_menu_open', {
                       from_view: activeView,
@@ -556,6 +902,7 @@ export const App: React.FC = () => {
                   const next = !showSaveMenu;
                   setShowSaveMenu(next);
                   setShowSampleMenu(false);
+                  setShowCloudMenu(false);
                   if (next) {
                     trackEvent('save_export_menu_open', {
                       from_view: activeView,
@@ -565,11 +912,48 @@ export const App: React.FC = () => {
                 className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-md shadow-indigo-950/50 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
-                Save / Export JSON
+                Save / Export
               </button>
 
               {showSaveMenu && (
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-4 z-50 space-y-3">
+                  {/* Cloud Profile Save Section */}
+                  <div className="pb-3 border-b border-slate-800 space-y-2">
+                    <div className="text-xs font-semibold text-white">
+                      Save to Cloud Account
+                    </div>
+                    {user ? (
+                      <button
+                        type="button"
+                        disabled={cloudBusy}
+                        onClick={() => {
+                          setShowSaveMenu(false);
+                          void handleSaveCloudProfile({ source: 'save_menu' });
+                        }}
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        <CloudUpload className="w-3.5 h-3.5" />
+                        <span>
+                          {activeCloudProfileId
+                            ? `Update "${sanitizeProfileName(cloudProfileName)}"`
+                            : 'Save Profile to Cloud'}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSaveMenu(false);
+                          handleRequestGoogleSignIn('save_menu');
+                        }}
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition cursor-pointer"
+                      >
+                        <GoogleGIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>Sign in with Google to Save</span>
+                      </button>
+                    )}
+                  </div>
+
                   <div className="text-xs font-semibold text-white">
                     Save Plan or Expenses to JSON File
                   </div>
@@ -674,6 +1058,41 @@ export const App: React.FC = () => {
                 </>
               )}
             </button>
+
+            <CloudAccountMenu
+              isOpen={showCloudMenu}
+              onToggleOpen={(next) => {
+                setShowCloudMenu(next);
+                if (next) {
+                  setShowSaveMenu(false);
+                  setShowSampleMenu(false);
+                }
+              }}
+              showSetupModal={showFirebaseSetupModal}
+              onSetShowSetupModal={setShowFirebaseSetupModal}
+              cloudProfiles={cloudProfiles}
+              activeCloudProfileId={activeCloudProfileId}
+              cloudProfileName={cloudProfileName}
+              onChangeCloudProfileName={setCloudProfileName}
+              hasUnsavedCloudChanges={hasUnsavedCloudChanges}
+              cloudBusy={cloudBusy}
+              cloudLoadingList={cloudLoadingList}
+              cloudError={cloudError}
+              onDismissCloudError={() => setCloudError(null)}
+              autoSaveEnabled={autoSaveEnabled}
+              onToggleAutoSave={handleToggleAutoSave}
+              onSaveCurrentToCloud={() =>
+                handleSaveCloudProfile({ asNew: false, source: 'cloud_menu' })
+              }
+              onSaveAsNewCloudProfile={() =>
+                handleSaveCloudProfile({ asNew: true, source: 'cloud_menu_new' })
+              }
+              onLoadCloudProfile={handleLoadCloudProfile}
+              onDeleteCloudProfile={handleDeleteCloudProfile}
+              onRefreshCloudProfiles={async () => {
+                if (user) await refreshCloudProfiles(user.uid);
+              }}
+            />
           </div>
         </div>
       </header>
@@ -682,6 +1101,13 @@ export const App: React.FC = () => {
         <WhenFireLandingPage
           activePresetId={activePresetId}
           isPlanModified={isPlanModified}
+          savedCloudProfileCount={cloudProfiles.length}
+          onRequestGoogleSignIn={handleRequestGoogleSignIn}
+          onOpenCloudMenu={() => {
+            setShowSaveMenu(false);
+            setShowSampleMenu(false);
+            setShowCloudMenu(true);
+          }}
           onSelectSampleProfile={handleRequestLoadPreset}
           onOpenSimulator={(section, source) =>
             openSimulatorSection(section, source || 'landing_cta')
@@ -988,6 +1414,30 @@ export const App: React.FC = () => {
                     >
                       Assets &amp; Income
                     </div>
+
+      {pendingCloudSync && (
+        <CloudSyncModal
+          cloudProfile={pendingCloudSync}
+          totalCloudProfiles={cloudProfiles.length}
+          localPortfolioTotal={totalCurrentAssets}
+          localRetireAge={assumptions.retirementAge}
+          busy={cloudBusy}
+          onLoadCloud={() => {
+            handleLoadCloudProfile(pendingCloudSync);
+          }}
+          onSaveLocalAsNew={() => {
+            void handleSaveCloudProfile({
+              asNew: true,
+              overrideName: `My Local Plan (${new Date().toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })})`,
+              source: 'sync_modal',
+            });
+          }}
+          onKeepLocalOnly={() => setPendingCloudSync(null)}
+        />
+      )}
                     <div className="text-[11px] text-slate-400 truncate">
                       Account buckets, returns, taxes &amp; income streams
                     </div>
