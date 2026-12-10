@@ -3,17 +3,14 @@ import {
   BarChart2,
   Sliders,
   Wallet,
-  Download,
-  Upload,
-  Save,
   RotateCcw,
   Check,
-  FileJson,
   Users,
   ChevronDown,
   Sun,
   Moon,
   CloudUpload,
+  Loader2,
 } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 import { useAuth } from './AuthContext';
@@ -38,7 +35,7 @@ import { AssetsAndIncomeSection } from './components/AssetsAndIncomeSection';
 import { ComparisonGraphsSection } from './components/ComparisonGraphsSection';
 import { InflationHistoryModal } from './components/InflationHistoryModal';
 import { SampleProfileConfirmModal } from './components/SampleProfileConfirmModal';
-import { CloudAccountMenu, GoogleGIcon } from './components/CloudAccountMenu';
+import { CloudAccountMenu } from './components/CloudAccountMenu';
 import { CloudSyncModal } from './components/CloudSyncModal';
 import {
   WhenFireLandingPage,
@@ -71,17 +68,21 @@ type ActiveView = 'welcome' | SimulatorSection;
 
 const VIEW_TITLES: Record<ActiveView, string> = {
   welcome: 'whenFIRE.fyi — Retire Informed | Free FIRE & FatFIRE Calculator',
-  dashboard: 'Net Worth & FIRE Simulator — whenFIRE.fyi',
-  expenses: 'Expenses & Lifestyle Profiles — whenFIRE.fyi',
   'assets-income': 'Assets & Income Streams — whenFIRE.fyi',
+  expenses: 'Expenses & Lifestyle Profiles — whenFIRE.fyi',
+  dashboard: 'Projections / Verdict — whenFIRE.fyi',
 };
 
 function getInitialView(): ActiveView {
   if (typeof window === 'undefined') return 'welcome';
   const hash = window.location.hash.replace('#', '');
-  if (hash === 'dashboard' || hash === 'simulator') return 'dashboard';
+  if (hash === 'assets-income' || hash === 'assets' || hash === 'simulator') {
+    return 'assets-income';
+  }
   if (hash === 'expenses') return 'expenses';
-  if (hash === 'assets-income' || hash === 'assets') return 'assets-income';
+  if (hash === 'dashboard' || hash === 'projections' || hash === 'verdict') {
+    return 'dashboard';
+  }
   return 'welcome';
 }
 
@@ -122,11 +123,9 @@ export const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ActiveView>(getInitialView);
   const [lastSimulatorTab, setLastSimulatorTab] = useState<SimulatorSection>(() => {
     const initial = getInitialView();
-    return initial === 'welcome' ? 'dashboard' : initial;
+    return initial === 'welcome' ? 'assets-income' : initial;
   });
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
-  const [customFilename, setCustomFilename] = useState<string>('retirement-plan.json');
-  const [showSaveMenu, setShowSaveMenu] = useState<boolean>(false);
   const [showSampleMenu, setShowSampleMenu] = useState<boolean>(false);
   const [showCloudMenu, setShowCloudMenu] = useState<boolean>(false);
   const [showFirebaseSetupModal, setShowFirebaseSetupModal] = useState<boolean>(false);
@@ -154,8 +153,6 @@ export const App: React.FC = () => {
     }
   });
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const saveMenuRef = useRef<HTMLDivElement | null>(null);
   const sampleMenuRef = useRef<HTMLDivElement | null>(null);
   const hasTrackedFirstCustomEdit = useRef<boolean>(false);
   const loadedUidRef = useRef<string | null>(null);
@@ -515,9 +512,6 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (saveMenuRef.current && !saveMenuRef.current.contains(target)) {
-        setShowSaveMenu(false);
-      }
       if (sampleMenuRef.current && !sampleMenuRef.current.contains(target)) {
         setShowSampleMenu(false);
       }
@@ -549,7 +543,7 @@ export const App: React.FC = () => {
     setLastSyncedPlanJson(null);
     setLastSyncedName(null);
     setPendingPreset(null);
-    openSimulatorSection('dashboard', `preset_${source}`);
+    openSimulatorSection('assets-income', `preset_${source}`);
     trackEvent('sample_profile_loaded', {
       preset_id: preset.id,
       preset_title: preset.title,
@@ -566,7 +560,6 @@ export const App: React.FC = () => {
     source: 'landing_tile' | 'header_menu' | 'reset_button' = 'landing_tile'
   ) => {
     setShowSampleMenu(false);
-    setShowSaveMenu(false);
     trackEvent('sample_profile_select', {
       preset_id: preset.id,
       source,
@@ -607,127 +600,6 @@ export const App: React.FC = () => {
     setPendingPreset(null);
   };
 
-  const handleSaveToWorkspaceJson = async (filenameToSave = customFilename) => {
-    trackEvent('plan_export', {
-      export_type: 'workspace_save',
-      profile_count: planData.profiles.length,
-      expense_count: planData.expenses.length,
-      asset_count: planData.assets.length,
-      income_count: planData.incomes.length,
-    });
-    try {
-      const res = await fetch('/api/save-json', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: filenameToSave,
-          data: planData,
-        }),
-      });
-      if (res.ok) {
-        const result = await res.json();
-        setSaveStatus(`Saved to ${result.savedTo}`);
-      } else {
-        handleDownloadJson(filenameToSave, planData);
-        setSaveStatus(`Downloaded ${filenameToSave}`);
-      }
-    } catch {
-      handleDownloadJson(filenameToSave, planData);
-      setSaveStatus(`Downloaded ${filenameToSave}`);
-    }
-    setTimeout(() => setSaveStatus(null), 3500);
-    setShowSaveMenu(false);
-  };
-
-  const handleDownloadJson = (filename: string, payload: unknown) => {
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename.endsWith('.json') ? filename : `${filename}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleExportExpensesOnly = () => {
-    trackEvent('plan_export', {
-      export_type: 'expenses_only_json',
-      profile_count: planData.profiles.length,
-      expense_count: planData.expenses.length,
-    });
-    const expensesOnly = {
-      profiles: planData.profiles.map((p) => {
-        const monthlyTotal = planData.expenses
-          .filter((e) => e.enabled && !e.isOneTime)
-          .reduce((s, e) => s + (Number(e.values[p.id]) || 0), 0);
-        return {
-          id: p.id,
-          name: p.name,
-          monthlyTotal: Number(monthlyTotal.toFixed(2)),
-        };
-      }),
-      expenses: planData.expenses.map((e) => {
-        const row: Record<string, string | number | boolean | undefined> = {
-          id: e.id,
-          baseCategory: e.baseCategory,
-          fineCategory: e.fineCategory,
-          enabled: e.enabled,
-          ...(e.isOneTime ? { isOneTime: true } : {}),
-          ...(e.startAge !== undefined ? { startAge: e.startAge } : {}),
-          ...(e.endAge !== undefined ? { endAge: e.endAge } : {}),
-        };
-        for (const p of planData.profiles) {
-          row[p.id] = e.values[p.id] ?? 0;
-        }
-        return row;
-      }),
-    };
-    handleDownloadJson('expenses.json', expensesOnly);
-    setSaveStatus('Downloaded expenses.json');
-    setTimeout(() => setSaveStatus(null), 3000);
-    setShowSaveMenu(false);
-  };
-
-  const handleImportJsonFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const parsed = JSON.parse(String(event.target?.result || '{}'));
-        // Detach active cloud profile so imported files aren't silently auto-overwritten onto an older plan
-        setActiveCloudProfileIdState(null);
-        setLastSyncedPlanJson(null);
-        setLastSyncedName(null);
-        const normalized = normalizeImportedJson(parsed, planData);
-        setPlanData(normalized);
-        setActivePresetId(null);
-        trackEvent('plan_import', {
-          status: 'success',
-          profile_count: normalized.profiles.length,
-          expense_count: normalized.expenses.length,
-          asset_count: normalized.assets.length,
-          income_count: normalized.incomes.length,
-        });
-        setSaveStatus(`Loaded ${file.name}`);
-        setTimeout(() => setSaveStatus(null), 3500);
-      } catch (err) {
-        trackEvent('plan_import', {
-          status: 'error',
-        });
-        alert(
-          `Could not parse JSON file: ${
-            err instanceof Error ? err.message : String(err)
-          }`
-        );
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
   const handleResetDefaults = () => {
     const targetPreset =
       SAMPLE_PROFILES.find((p) => p.id === activePresetId) ||
@@ -738,8 +610,7 @@ export const App: React.FC = () => {
       target_preset: targetPreset.id,
     });
     if (!isPlanModified) {
-      setSaveStatus('Already at sample profile defaults');
-      setTimeout(() => setSaveStatus(null), 3000);
+      showToast('Already at sample profile defaults', 3000);
       return;
     }
     handleRequestLoadPreset(targetPreset, 'reset_button');
@@ -795,7 +666,7 @@ export const App: React.FC = () => {
             </nav>
           </div>
 
-          {/* Sample Profiles + Save / Export / Load JSON Controls */}
+          {/* Sample Profiles + Save to Cloud Controls */}
           <div className="flex items-center gap-2 flex-wrap relative">
             {saveStatus && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-medium">
@@ -810,7 +681,6 @@ export const App: React.FC = () => {
                 onClick={() => {
                   const next = !showSampleMenu;
                   setShowSampleMenu(next);
-                  setShowSaveMenu(false);
                   setShowCloudMenu(false);
                   if (next) {
                     trackEvent('sample_profiles_menu_open', {
@@ -895,138 +765,32 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            <div className="relative" ref={saveMenuRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !showSaveMenu;
-                  setShowSaveMenu(next);
-                  setShowSampleMenu(false);
-                  setShowCloudMenu(false);
-                  if (next) {
-                    trackEvent('save_export_menu_open', {
-                      from_view: activeView,
-                    });
-                  }
-                }}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-md shadow-indigo-950/50 cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                Save / Export
-              </button>
-
-              {showSaveMenu && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-4 z-50 space-y-3">
-                  {/* Cloud Profile Save Section */}
-                  <div className="pb-3 border-b border-slate-800 space-y-2">
-                    <div className="text-xs font-semibold text-white">
-                      Save to Cloud Account
-                    </div>
-                    {user ? (
-                      <button
-                        type="button"
-                        disabled={cloudBusy}
-                        onClick={() => {
-                          setShowSaveMenu(false);
-                          void handleSaveCloudProfile({ source: 'save_menu' });
-                        }}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
-                      >
-                        <CloudUpload className="w-3.5 h-3.5" />
-                        <span>
-                          {activeCloudProfileId
-                            ? `Update "${sanitizeProfileName(cloudProfileName)}"`
-                            : 'Save Profile to Cloud'}
-                        </span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowSaveMenu(false);
-                          handleRequestGoogleSignIn('save_menu');
-                        }}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition cursor-pointer"
-                      >
-                        <GoogleGIcon className="w-3.5 h-3.5 shrink-0" />
-                        <span>Sign in with Google to Save</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="text-xs font-semibold text-white">
-                    Save Plan or Expenses to JSON File
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
-                      Target JSON Filename
-                    </label>
-                    <input
-                      type="text"
-                      value={customFilename}
-                      onChange={(e) => setCustomFilename(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  {import.meta.env.DEV && (
-                    <button
-                      type="button"
-                      onClick={() => handleSaveToWorkspaceJson(customFilename)}
-                      className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      Save Locally ({customFilename})
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackEvent('plan_export', {
-                        export_type: 'full_plan_json',
-                        profile_count: planData.profiles.length,
-                        expense_count: planData.expenses.length,
-                        asset_count: planData.assets.length,
-                        income_count: planData.incomes.length,
-                      });
-                      handleDownloadJson(customFilename, planData);
-                      setSaveStatus(`Downloaded ${customFilename}`);
-                      setTimeout(() => setSaveStatus(null), 3000);
-                      setShowSaveMenu(false);
-                    }}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download Full Plan JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportExpensesOnly}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
-                  >
-                    <FileJson className="w-3.5 h-3.5" />
-                    Download Expenses-Only JSON
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={handleImportJsonFile}
-              className="hidden"
-            />
             <button
               type="button"
+              disabled={cloudBusy}
               onClick={() => {
-                trackEvent('plan_import_open', { from_view: activeView });
-                fileInputRef.current?.click();
+                setShowSampleMenu(false);
+                if (user) {
+                  void handleSaveCloudProfile({ source: 'header_save_button' });
+                } else {
+                  handleRequestGoogleSignIn('header_save_button');
+                }
               }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
+              title={
+                user
+                  ? activeCloudProfileId
+                    ? `Save updates to "${sanitizeProfileName(cloudProfileName)}" in Cloud`
+                    : 'Save current profile to Cloud'
+                  : 'Sign in with Google to save your profile to Cloud'
+              }
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold transition shadow-md shadow-indigo-950/50 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5" />
-              Load JSON
+              {cloudBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <CloudUpload className="w-4 h-4" />
+              )}
+              <span>{cloudBusy ? 'Saving...' : 'Save to Cloud'}</span>
             </button>
 
             <button
@@ -1064,7 +828,6 @@ export const App: React.FC = () => {
               onToggleOpen={(next) => {
                 setShowCloudMenu(next);
                 if (next) {
-                  setShowSaveMenu(false);
                   setShowSampleMenu(false);
                 }
               }}
@@ -1104,7 +867,6 @@ export const App: React.FC = () => {
           savedCloudProfileCount={cloudProfiles.length}
           onRequestGoogleSignIn={handleRequestGoogleSignIn}
           onOpenCloudMenu={() => {
-            setShowSaveMenu(false);
             setShowSampleMenu(false);
             setShowCloudMenu(true);
           }}
@@ -1327,31 +1089,40 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeView === 'dashboard'}
-                  onClick={() => openSimulatorSection('dashboard')}
+                  aria-selected={activeView === 'assets-income'}
+                  onClick={() => openSimulatorSection('assets-income')}
                   className={`group flex-1 flex items-center gap-3 px-4 py-3 rounded-t-xl border border-b-0 border-t-2 text-left transition cursor-pointer ${
-                    activeView === 'dashboard'
-                      ? 'tab-active border-t-indigo-400 text-white relative z-10 pb-[13px]'
+                    activeView === 'assets-income'
+                      ? 'tab-active border-t-sky-400 text-white relative z-10 pb-[13px]'
                       : 'tab-inactive border-t-transparent text-slate-400 hover:text-slate-100 mb-px'
                   }`}
                 >
-                  <BarChart2
-                    className={`w-4 h-4 shrink-0 transition ${
-                      activeView === 'dashboard'
-                        ? 'text-indigo-400'
-                        : 'text-slate-500 group-hover:text-indigo-400'
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition ${
+                      activeView === 'assets-income'
+                        ? 'bg-sky-600 text-white'
+                        : 'bg-slate-800 border border-slate-700 text-slate-300 group-hover:border-sky-500/60 group-hover:text-sky-300'
                     }`}
-                  />
-                  <div className="min-w-0">
+                  >
+                    1
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div
-                      className={`text-sm font-semibold truncate ${
-                        activeView === 'dashboard' ? 'text-white' : 'text-slate-300 group-hover:text-white'
+                      className={`flex items-center gap-1.5 text-sm font-semibold ${
+                        activeView === 'assets-income' ? 'text-white' : 'text-slate-300 group-hover:text-white'
                       }`}
                     >
-                      Comparison Graphs &amp; Source Drawdown
+                      <Wallet
+                        className={`w-3.5 h-3.5 shrink-0 transition ${
+                          activeView === 'assets-income'
+                            ? 'text-sky-400'
+                            : 'text-slate-500 group-hover:text-sky-400'
+                        }`}
+                      />
+                      <span className="truncate">Assets &amp; Income</span>
                     </div>
                     <div className="text-[11px] text-slate-400 truncate">
-                      Trajectories, FIRE ages &amp; sequential bucket draws
+                      Account buckets, returns, taxes &amp; income streams
                     </div>
                   </div>
                 </button>
@@ -1367,20 +1138,29 @@ export const App: React.FC = () => {
                       : 'tab-inactive border-t-transparent text-slate-400 hover:text-slate-100 mb-px'
                   }`}
                 >
-                  <Sliders
-                    className={`w-4 h-4 shrink-0 transition ${
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition ${
                       activeView === 'expenses'
-                        ? 'text-emerald-400'
-                        : 'text-slate-500 group-hover:text-emerald-400'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-800 border border-slate-700 text-slate-300 group-hover:border-emerald-500/60 group-hover:text-emerald-300'
                     }`}
-                  />
-                  <div className="min-w-0">
+                  >
+                    2
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div
-                      className={`text-sm font-semibold truncate ${
+                      className={`flex items-center gap-1.5 text-sm font-semibold ${
                         activeView === 'expenses' ? 'text-white' : 'text-slate-300 group-hover:text-white'
                       }`}
                     >
-                      Expenses
+                      <Sliders
+                        className={`w-3.5 h-3.5 shrink-0 transition ${
+                          activeView === 'expenses'
+                            ? 'text-emerald-400'
+                            : 'text-slate-500 group-hover:text-emerald-400'
+                        }`}
+                      />
+                      <span className="truncate">Expenses</span>
                     </div>
                     <div className="text-[11px] text-slate-400 truncate">
                       Lifestyle tiers, budgets &amp; one-time milestones
@@ -1391,29 +1171,117 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeView === 'assets-income'}
-                  onClick={() => openSimulatorSection('assets-income')}
+                  aria-selected={activeView === 'dashboard'}
+                  onClick={() => openSimulatorSection('dashboard')}
                   className={`group flex-1 flex items-center gap-3 px-4 py-3 rounded-t-xl border border-b-0 border-t-2 text-left transition cursor-pointer ${
-                    activeView === 'assets-income'
-                      ? 'tab-active border-t-sky-400 text-white relative z-10 pb-[13px]'
+                    activeView === 'dashboard'
+                      ? 'tab-active border-t-indigo-400 text-white relative z-10 pb-[13px]'
                       : 'tab-inactive border-t-transparent text-slate-400 hover:text-slate-100 mb-px'
                   }`}
                 >
-                  <Wallet
-                    className={`w-4 h-4 shrink-0 transition ${
-                      activeView === 'assets-income'
-                        ? 'text-sky-400'
-                        : 'text-slate-500 group-hover:text-sky-400'
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition ${
+                      activeView === 'dashboard'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-800 border border-slate-700 text-slate-300 group-hover:border-indigo-500/60 group-hover:text-indigo-300'
                     }`}
-                  />
-                  <div className="min-w-0">
+                  >
+                    3
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div
-                      className={`text-sm font-semibold truncate ${
-                        activeView === 'assets-income' ? 'text-white' : 'text-slate-300 group-hover:text-white'
+                      className={`flex items-center gap-1.5 text-sm font-semibold ${
+                        activeView === 'dashboard' ? 'text-white' : 'text-slate-300 group-hover:text-white'
                       }`}
                     >
-                      Assets &amp; Income
+                      <BarChart2
+                        className={`w-3.5 h-3.5 shrink-0 transition ${
+                          activeView === 'dashboard'
+                            ? 'text-indigo-400'
+                            : 'text-slate-500 group-hover:text-indigo-400'
+                        }`}
+                      />
+                      <span className="truncate">Projections / Verdict</span>
                     </div>
+                    <div className="text-[11px] text-slate-400 truncate">
+                      Trajectories, FIRE ages &amp; sequential bucket draws
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* MAIN CONTENT (ENTIRE SELECTED SHEET) */}
+          <div className="flex-1 selected-sheet">
+            <main className="max-w-[1760px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              {activeView === 'assets-income' && (
+                <AssetsAndIncomeSection
+                  assets={planData.assets}
+                  incomes={planData.incomes}
+                  assumptions={planData.assumptions}
+                  onUpdateAssets={(assets) =>
+                    setPlanData((prev) => ({ ...prev, assets }))
+                  }
+                  onUpdateIncomes={(incomes) =>
+                    setPlanData((prev) => ({ ...prev, incomes }))
+                  }
+                  onUpdateAssumptions={(assumptions) =>
+                    setPlanData((prev) => ({ ...prev, assumptions }))
+                  }
+                />
+              )}
+
+              {activeView === 'expenses' && (
+                <ExpensesSection
+                  profiles={planData.profiles}
+                  expenses={planData.expenses}
+                  safeWithdrawalRate={planData.assumptions.safeWithdrawalRate}
+                  currentAge={planData.assumptions.currentAge}
+                  onUpdateProfiles={(profiles) =>
+                    setPlanData((prev) => ({ ...prev, profiles }))
+                  }
+                  onUpdateExpenses={(expenses) =>
+                    setPlanData((prev) => ({ ...prev, expenses }))
+                  }
+                />
+              )}
+
+              {activeView === 'dashboard' && (
+                <ComparisonGraphsSection
+                  data={planData}
+                  results={simulationResults}
+                />
+              )}
+            </main>
+          </div>
+        </>
+      )}
+
+      {showInflationModal && (
+        <InflationHistoryModal
+          currentInflationRate={assumptions.inflationRate}
+          onApplyRate={(rate) => {
+            setPlanData((prev) => ({
+              ...prev,
+              assumptions: {
+                ...prev.assumptions,
+                inflationRate: rate,
+              },
+            }));
+            showToast(`Applied ${rate}% US Inflation rate`, 3000);
+          }}
+          onClose={() => setShowInflationModal(false)}
+        />
+      )}
+
+      {pendingPreset && (
+        <SampleProfileConfirmModal
+          preset={pendingPreset.preset}
+          onConfirm={handleConfirmLoadPreset}
+          onCancel={handleCancelLoadPreset}
+        />
+      )}
 
       {pendingCloudSync && (
         <CloudSyncModal
@@ -1436,86 +1304,6 @@ export const App: React.FC = () => {
             });
           }}
           onKeepLocalOnly={() => setPendingCloudSync(null)}
-        />
-      )}
-                    <div className="text-[11px] text-slate-400 truncate">
-                      Account buckets, returns, taxes &amp; income streams
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* MAIN CONTENT (ENTIRE SELECTED SHEET) */}
-          <div className="flex-1 selected-sheet">
-            <main className="max-w-[1760px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-              {activeView === 'dashboard' && (
-                <ComparisonGraphsSection
-                  data={planData}
-                  results={simulationResults}
-                />
-              )}
-
-              {activeView === 'expenses' && (
-                <ExpensesSection
-                  profiles={planData.profiles}
-                  expenses={planData.expenses}
-                  safeWithdrawalRate={planData.assumptions.safeWithdrawalRate}
-                  currentAge={planData.assumptions.currentAge}
-                  onUpdateProfiles={(profiles) =>
-                    setPlanData((prev) => ({ ...prev, profiles }))
-                  }
-                  onUpdateExpenses={(expenses) =>
-                    setPlanData((prev) => ({ ...prev, expenses }))
-                  }
-                />
-              )}
-
-              {activeView === 'assets-income' && (
-                <AssetsAndIncomeSection
-                  assets={planData.assets}
-                  incomes={planData.incomes}
-                  assumptions={planData.assumptions}
-                  onUpdateAssets={(assets) =>
-                    setPlanData((prev) => ({ ...prev, assets }))
-                  }
-                  onUpdateIncomes={(incomes) =>
-                    setPlanData((prev) => ({ ...prev, incomes }))
-                  }
-                  onUpdateAssumptions={(assumptions) =>
-                    setPlanData((prev) => ({ ...prev, assumptions }))
-                  }
-                />
-              )}
-            </main>
-          </div>
-        </>
-      )}
-
-      {showInflationModal && (
-        <InflationHistoryModal
-          currentInflationRate={assumptions.inflationRate}
-          onApplyRate={(rate) => {
-            setPlanData((prev) => ({
-              ...prev,
-              assumptions: {
-                ...prev.assumptions,
-                inflationRate: rate,
-              },
-            }));
-            setSaveStatus(`Applied ${rate}% US Inflation rate`);
-            setTimeout(() => setSaveStatus(null), 3000);
-          }}
-          onClose={() => setShowInflationModal(false)}
-        />
-      )}
-
-      {pendingPreset && (
-        <SampleProfileConfirmModal
-          preset={pendingPreset.preset}
-          onConfirm={handleConfirmLoadPreset}
-          onCancel={handleCancelLoadPreset}
         />
       )}
     </div>

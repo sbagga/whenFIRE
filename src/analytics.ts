@@ -13,17 +13,17 @@ const VIEW_META: Record<string, { path: string; title: string }> = {
     path: '/',
     title: 'whenFIRE.fyi — Welcome & Sample Profiles',
   },
-  dashboard: {
-    path: '/simulator/dashboard',
-    title: 'whenFIRE.fyi — Comparison Graphs & Source Drawdown',
+  'assets-income': {
+    path: '/simulator/assets-income',
+    title: 'whenFIRE.fyi — Assets & Income',
   },
   expenses: {
     path: '/simulator/expenses',
     title: 'whenFIRE.fyi — Expenses & Spending Profiles',
   },
-  'assets-income': {
-    path: '/simulator/assets-income',
-    title: 'whenFIRE.fyi — Assets & Income',
+  dashboard: {
+    path: '/simulator/projections',
+    title: 'whenFIRE.fyi — Projections / Verdict',
   },
 };
 

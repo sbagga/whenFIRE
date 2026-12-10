@@ -18,7 +18,7 @@ import { formatCurrency } from '../simulation';
 import { useAuth } from '../AuthContext';
 import { GoogleGIcon } from './CloudAccountMenu';
 
-export type SimulatorSection = 'dashboard' | 'expenses' | 'assets-income';
+export type SimulatorSection = 'assets-income' | 'expenses' | 'dashboard';
 
 interface LandingPageProps {
   activePresetId: string | null;
@@ -74,7 +74,7 @@ export const WhenFireLandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onOpenSimulator('dashboard', 'landing_hero_cta')}
+              onClick={() => onOpenSimulator('assets-income', 'landing_hero_cta')}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-950/50 transition cursor-pointer"
             >
               <span>Open Simulator</span>
