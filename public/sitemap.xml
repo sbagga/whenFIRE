@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
+  <url>
+    <loc>https://whenfire.fyi/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://whenfire.fyi/og-whenfire.png</image:loc>
+      <image:title>whenFIRE.fyi — Free FIRE &amp; FatFIRE Retirement Simulator</image:title>
+      <image:caption>Interactive retirement calculator comparing Frugal, Moderate, and FatFIRE lifestyles with net worth trajectories and tax-aware withdrawals.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://whenfire.fyi/og-whenfire-square.png</image:loc>
+      <image:title>whenFIRE.fyi — Retire Informed is Retired Better</image:title>
+      <image:caption>whenFIRE.fyi free private retirement planning simulator.</image:caption>
+    </image:image>
+  </url>
+</urlset>

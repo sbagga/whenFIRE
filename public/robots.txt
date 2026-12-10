@@ -1,0 +1,30 @@
+# robots.txt for https://whenfire.fyi/
+User-agent: *
+Allow: /
+
+# Social preview & unfurl crawlers
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Facebot
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: Slackbot-LinkExpanding
+Allow: /
+
+User-agent: Discordbot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+Sitemap: https://whenfire.fyi/sitemap.xml

@@ -1,0 +1,56 @@
+{
+  "name": "whenFIRE.fyi — FIRE & FatFIRE Retirement Simulator",
+  "short_name": "whenFIRE",
+  "description": "Free interactive FIRE, LeanFIRE & FatFIRE retirement calculator. Compare Frugal, Moderate & FatFIRE lifestyles, model W2/RSU/rental income, and simulate tax-aware 401(k), Roth & brokerage drawdowns — 100% locally in your browser.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "lang": "en-US",
+  "dir": "ltr",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/logo-whenfire.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/og-whenfire.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "whenFIRE.fyi side-by-side Frugal, Moderate, and FatFIRE net worth trajectory simulator"
+    },
+    {
+      "src": "/og-whenfire-square.png",
+      "sizes": "800x800",
+      "type": "image/png",
+      "label": "whenFIRE.fyi interactive FIRE & FatFIRE retirement calculator overview"
+    }
+  ]
+}

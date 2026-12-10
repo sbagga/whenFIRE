@@ -1,35 +1,254 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Google Tag Manager / Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MVQHQBCQ"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    </script>
-    <title>whenFIRE.fyi — Retire Informed is Retired Better</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Primary SEO Meta Tags -->
+    <title>whenFIRE.fyi — Retire Informed | Free FIRE &amp; FatFIRE Calculator</title>
+    <meta
+      name="title"
+      content="whenFIRE.fyi — Retire Informed | Free FIRE &amp; FatFIRE Calculator"
+    />
     <meta
       name="description"
-      content="Plan your retirement and major financial events easily without the stress. Compare Frugal, Moderate, and FatFIRE lifestyles, model income streams, and simulate sequential withdrawals."
+      content="Free interactive FIRE &amp; FatFIRE retirement calculator. Compare Frugal, Moderate &amp; FatFIRE lifestyles, model W2/RSU income &amp; tax-aware drawdowns—100% private."
     />
-    <link rel="icon" type="image/svg+xml" href="/logo-whenfire.svg" />
+    <meta
+      name="keywords"
+      content="FIRE calculator, FatFIRE calculator, LeanFIRE calculator, CoastFIRE, early retirement planner, retirement simulator, financial independence retire early, safe withdrawal rate, 4% rule calculator, retirement drawdown calculator, 401k Roth brokerage withdrawal order, net worth projection, retirement budget planner, inflation adjusted retirement calculator, RSU retirement planning, free retirement calculator, private retirement planner, whenFIRE"
+    />
+    <meta name="author" content="whenFIRE.fyi" />
+    <meta name="creator" content="whenFIRE.fyi" />
+    <meta name="publisher" content="whenFIRE.fyi" />
+    <meta name="application-name" content="whenFIRE.fyi" />
+    <meta name="category" content="Finance, Personal Finance, Retirement Planning" />
+    <meta name="classification" content="Personal Finance &amp; Retirement Planning Simulator" />
+    <meta name="subject" content="Financial Independence, Retire Early (FIRE) &amp; FatFIRE Retirement Planning" />
+    <meta name="rating" content="General" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="format-detection" content="telephone=no" />
 
-    <!-- OpenGraph -->
+    <!-- Search Engine Indexing & Canonical -->
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="googlebot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="bingbot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://whenfire.fyi/" />
+    <link rel="alternate" hreflang="en" href="https://whenfire.fyi/" />
+    <link rel="alternate" hreflang="x-default" href="https://whenfire.fyi/" />
+
+    <!-- Icons, Apple Touch Icons, PWA Manifest & Legacy Thumbnail -->
+    <link rel="icon" type="image/svg+xml" href="/logo-whenfire.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/logo-whenfire.svg" color="#6366f1" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="image_src" href="https://whenfire.fyi/og-whenfire.png" />
+
+    <!-- Theme, Mobile & App Shell Metadata -->
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="whenFIRE.fyi" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="msapplication-TileColor" content="#020617" />
+    <meta name="msapplication-TileImage" content="https://whenfire.fyi/icons/icon-192.png" />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
+
+    <!-- Open Graph / Facebook / LinkedIn / WhatsApp / iMessage / Slack / Discord / Telegram -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="whenFIRE.fyi" />
     <meta property="og:url" content="https://whenfire.fyi/" />
+    <meta property="og:locale" content="en_US" />
     <meta
       property="og:title"
       content="whenFIRE.fyi — Retire Informed is Retired Better"
     />
     <meta
       property="og:description"
-      content="Plan your retirement and major financial events easily without the stress. Start with a sample profile and customize every assumption."
+      content="Plan your retirement &amp; major financial events without the stress. Compare Frugal, Moderate &amp; FatFIRE lifestyles, model W2/RSU/rental income, and simulate tax-aware 401(k), Roth &amp; brokerage drawdowns — 100% free &amp; private."
     />
-    <meta property="og:image" content="https://whenfire.fyi/og-whenfire.svg" />
+    <meta property="og:image" content="https://whenfire.fyi/og-whenfire.png" />
+    <meta property="og:image:secure_url" content="https://whenfire.fyi/og-whenfire.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="whenFIRE.fyi interactive FIRE and FatFIRE retirement simulator showing Frugal, Moderate, and FatFIRE net worth trajectories and FIRE age milestones"
+    />
+
+    <!-- Twitter / X Card & Slack Extended Unfurl Labels -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://whenfire.fyi/" />
+    <meta name="twitter:domain" content="whenfire.fyi" />
+    <meta
+      name="twitter:title"
+      content="whenFIRE.fyi — Retire Informed is Retired Better"
+    />
+    <meta
+      name="twitter:description"
+      content="Free interactive FIRE &amp; FatFIRE retirement simulator. Compare Frugal, Moderate &amp; FatFIRE budgets, model W2/RSU/rental income &amp; tax-aware drawdowns — 100% private in your browser."
+    />
+    <meta name="twitter:image" content="https://whenfire.fyi/og-whenfire.png" />
+    <meta
+      name="twitter:image:alt"
+      content="whenFIRE.fyi interactive FIRE and FatFIRE retirement simulator showing Frugal, Moderate, and FatFIRE net worth trajectories and FIRE age milestones"
+    />
+    <meta name="twitter:label1" content="Price" />
+    <meta name="twitter:data1" content="100% Free — No Sign-Up" />
+    <meta name="twitter:label2" content="Privacy" />
+    <meta name="twitter:data2" content="Runs 100% Locally in Browser" />
+
+    <!-- Schema.org Microdata & Pinterest Rich Pins Fallback -->
+    <meta itemprop="name" content="whenFIRE.fyi — Retire Informed is Retired Better" />
+    <meta
+      itemprop="description"
+      content="Free interactive FIRE &amp; FatFIRE retirement calculator. Compare Frugal, Moderate &amp; FatFIRE lifestyles, model W2/RSU income &amp; tax-aware drawdowns—100% private."
+    />
+    <meta itemprop="image" content="https://whenfire.fyi/og-whenfire.png" />
+    <meta name="pinterest-rich-pin" content="true" />
+
+    <!-- Structured Data (JSON-LD) for Google Rich Results & AI Search -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://whenfire.fyi/#website",
+            "url": "https://whenfire.fyi/",
+            "name": "whenFIRE.fyi",
+            "alternateName": ["whenFIRE", "whenFIRE Retirement Planner"],
+            "description": "Free interactive FIRE, LeanFIRE & FatFIRE retirement calculator and financial event simulator.",
+            "inLanguage": "en-US",
+            "publisher": {
+              "@id": "https://whenfire.fyi/#organization"
+            }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://whenfire.fyi/#organization",
+            "name": "whenFIRE.fyi",
+            "url": "https://whenfire.fyi/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://whenfire.fyi/icons/icon-512.png",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://whenfire.fyi/#app",
+            "name": "whenFIRE.fyi — FIRE & FatFIRE Retirement Simulator",
+            "alternateName": "whenFIRE",
+            "url": "https://whenfire.fyi/",
+            "description": "Plan your retirement and major financial events easily without the stress. Compare Frugal, Moderate, and FatFIRE lifestyles side-by-side, model W2, RSU, rental, and Social Security income, and simulate sequential or proportional tax-aware withdrawals across 401(k), Roth, brokerage, and cash accounts.",
+            "applicationCategory": "FinanceApplication",
+            "applicationSubCategory": "Retirement Planning Calculator",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript in a modern web browser.",
+            "inLanguage": "en-US",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "image": [
+              "https://whenfire.fyi/og-whenfire.png",
+              "https://whenfire.fyi/og-whenfire-square.png"
+            ],
+            "screenshot": {
+              "@type": "ImageObject",
+              "url": "https://whenfire.fyi/og-whenfire.png",
+              "width": 1200,
+              "height": 630,
+              "caption": "whenFIRE.fyi interactive side-by-side Frugal, Moderate, and FatFIRE net worth trajectory simulator"
+            },
+            "featureList": [
+              "Side-by-side Frugal, Moderate, and FatFIRE spending profile comparison",
+              "Interactive year-by-year net worth, cash flow, and safe withdrawal rate charts",
+              "Sequential and proportional tax-aware drawdowns across Taxable Brokerage, 401(k)/IRA, Roth, HYSA, and Real Estate",
+              "Multi-stream income modeling: W2, Spouse W2, RSU/Bonus, 1099/Self-Employed, Rental, and Social Security/Pension",
+              "Inflation-adjusted recurring budgets and age-targeted one-time life milestones",
+              "Historical US CPI inflation explorer and Real vs. Nominal dollar views",
+              "Five built-in sample household profiles for fast onboarding",
+              "JSON import and export with 100% client-side browser privacy and zero account sign-up"
+            ],
+            "publisher": {
+              "@id": "https://whenfire.fyi/#organization"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://whenfire.fyi/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is whenFIRE.fyi?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "whenFIRE.fyi is a free, interactive Financial Independence, Retire Early (FIRE) and FatFIRE retirement simulator that lets you compare Frugal, Moderate, and FatFIRE lifestyles side-by-side, model multi-stream income, and simulate tax-aware account drawdowns year by year."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is whenFIRE.fyi free and private?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. whenFIRE.fyi is 100% free with no account sign-up required. Every calculation runs locally in your web browser, and your financial data stays on your device with optional JSON export and import."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does whenFIRE.fyi model retirement withdrawals and taxes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can configure separate Taxable Brokerage, Tax-Deferred (401k/IRA), Tax-Free (Roth), Cash/HYSA, and Real Estate buckets with custom return rates, minimum withdrawal ages, effective tax rates, and either sequential priority or proportional weighted drawdowns."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I start from a template instead of entering everything from scratch?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. whenFIRE.fyi includes five built-in sample household profiles—from early-career single earners to dual-income families—each pre-populated with Frugal, Moderate, and FatFIRE budgets, assets, income streams, and one-time milestones that you can customize."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <!-- Google Tag Manager / Google Analytics -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MVQHQBCQ"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+
+    <!-- Prevent Theme Flash -->
     <script>
       (function () {
         try {
@@ -47,6 +266,23 @@
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:760px;margin:48px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+        <h1>whenFIRE.fyi — Retire Informed is Retired Better</h1>
+        <p>
+          Plan your retirement and major financial events easily without the stress.
+          whenFIRE.fyi is a free, private, client-side FIRE, LeanFIRE, and FatFIRE
+          retirement simulator.
+        </p>
+        <ul>
+          <li>Compare Frugal, Moderate, and FatFIRE lifestyle budgets side-by-side</li>
+          <li>Model W2, RSU, 1099, Rental, and Social Security income streams</li>
+          <li>Simulate sequential or proportional tax-aware withdrawals across 401(k), Roth, Brokerage, and Cash accounts</li>
+          <li>Plan inflation-adjusted expenses and one-time life milestones with JSON export/import</li>
+        </ul>
+        <p>Please enable JavaScript in your browser to launch the interactive simulator.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
