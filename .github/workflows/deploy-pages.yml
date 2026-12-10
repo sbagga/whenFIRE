@@ -15,11 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    environment: whenFIRE ENV
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +29,7 @@ jobs:
         env:
           # Public Firebase client identifiers (NOT secrets; server-side Firestore
           # Security Rules + API key restrictions + optional App Check enforce security).
-          # Supports Repository/Environment Variables as well as Secrets as a fallback.
+          # Reads from the "whenFIRE ENV" environment (and falls back to Repository Variables/Secrets).
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -39,10 +37,13 @@ jobs:
           VITE_FIREBASE_APPCHECK_SITE_KEY: ${{ vars.VITE_FIREBASE_APPCHECK_SITE_KEY || secrets.VITE_FIREBASE_APPCHECK_SITE_KEY }}
         run: |
           for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_FIREBASE_APPCHECK_SITE_KEY; do
-            if [ -n "${!key}" ]; then
-              echo "$key: configured"
-            else
+            val="${!key}"
+            if [ -z "$val" ]; then
               echo "::warning::$key is not set in GitHub Actions Variables or Secrets"
+            elif [[ "$val" == your-* ]]; then
+              echo "::warning::$key is still set to a placeholder value ($val)"
+            else
+              echo "$key: configured"
             fi
           done
           npm run build
@@ -50,6 +51,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
