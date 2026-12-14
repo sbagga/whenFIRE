@@ -18,6 +18,7 @@ import {
 } from '../types';
 import { PROFILE_COLOR_PALETTE } from '../defaultData';
 import { formatCurrency, computeBalanceBasedWeights } from '../simulation';
+import { getCurrencySymbol } from '../currency';
 import { FormattedNumberInput } from './FormattedNumberInput';
 import {
   trackEvent,
@@ -61,6 +62,9 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
   onUpdateIncomes,
   onUpdateAssumptions,
 }) => {
+  const currency = assumptions.currency;
+  const currencySymbol = getCurrencySymbol(currency);
+
   const sortedAssets = [...assets].sort(
     (a, b) => a.withdrawalPriority - b.withdrawalPriority
   );
@@ -380,7 +384,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
             <div className="text-xs text-slate-400">Total Enabled Portfolio</div>
             <div className="text-2xl font-bold text-emerald-400 mt-1">
-              {formatCurrency(totalAssets)}
+              {formatCurrency(totalAssets, false, currency)}
             </div>
           </div>
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -397,7 +401,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               Scheduled Working Contributions
             </div>
             <div className="text-2xl font-bold text-sky-400 mt-1">
-              {formatCurrency(totalAnnualContributions)} / yr
+              {formatCurrency(totalAnnualContributions, false, currency)} / yr
             </div>
           </div>
         </div>
@@ -552,7 +556,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                 <th className="py-3 px-3 min-w-[180px]">Asset Bucket Name</th>
                 <th className="py-3 px-3 min-w-[160px]">Account Type</th>
                 <th className="py-3 px-3 text-right min-w-[140px]">
-                  Current Balance ($)
+                  Current Balance ({currencySymbol})
                 </th>
                 <th
                   className="py-3 px-3 text-right min-w-[145px]"
@@ -564,7 +568,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                   </div>
                 </th>
                 <th className="py-3 px-3 text-right min-w-[130px]">
-                  Annual Contrib ($)
+                  Annual Contrib ({currencySymbol})
                 </th>
                 <th className="py-3 px-3 text-right min-w-[115px]">
                   Withdraw Tax (%)
@@ -699,7 +703,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                           Math.max(0, val)
                         )
                       }
-                      title="Use Up/Down arrow keys to adjust by $500"
+                      title={`Use Up/Down arrow keys to adjust by ${currencySymbol}500`}
                       className="w-32 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white text-sm font-mono focus:border-indigo-500 focus:outline-none"
                     />
                   </td>
@@ -732,7 +736,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                           Math.max(0, val)
                         )
                       }
-                      title="Use Up/Down arrow keys to adjust annual contribution by $500"
+                      title={`Use Up/Down arrow keys to adjust annual contribution by ${currencySymbol}500`}
                       className="w-28 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white text-sm font-mono focus:border-indigo-500 focus:outline-none"
                     />
                   </td>
@@ -814,7 +818,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               Current Gross Income (Age {assumptions.currentAge})
             </div>
             <div className="text-2xl font-bold text-sky-400 mt-1">
-              {formatCurrency(totalGrossIncomeNow)} / yr
+              {formatCurrency(totalGrossIncomeNow, false, currency)} / yr
             </div>
           </div>
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -822,10 +826,10 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
               Current After-Tax Net Income
             </div>
             <div className="text-2xl font-bold text-emerald-400 mt-1">
-              {formatCurrency(totalNetIncomeNow)} / yr
+              {formatCurrency(totalNetIncomeNow, false, currency)} / yr
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              {formatCurrency(totalNetIncomeNow / 12)} / month net
+              {formatCurrency(totalNetIncomeNow / 12, false, currency)} / month net
             </div>
           </div>
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -848,10 +852,10 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                 <th className="py-3 px-3 min-w-[180px]">Income Source Name</th>
                 <th className="py-3 px-3 min-w-[150px]">Category / Type</th>
                 <th className="py-3 px-3 text-right min-w-[140px]">
-                  Gross Annual ($)
+                  Gross Annual ({currencySymbol})
                 </th>
                 <th className="py-3 px-3 text-right min-w-[125px]">
-                  Gross Monthly ($)
+                  Gross Monthly ({currencySymbol})
                 </th>
                 <th className="py-3 px-3 text-right min-w-[110px]">
                   Tax Rate (%)
@@ -939,7 +943,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                           Math.max(0, val)
                         )
                       }
-                      title="Use Up/Down arrow keys to adjust annual income by $500"
+                      title={`Use Up/Down arrow keys to adjust annual income by ${currencySymbol}500`}
                       className="w-32 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white text-sm font-mono focus:border-indigo-500 focus:outline-none"
                     />
                   </td>
@@ -955,7 +959,7 @@ export const AssetsAndIncomeSection: React.FC<AssetsAndIncomeSectionProps> = ({
                           Math.max(0, val * 12)
                         )
                       }
-                      title="Use Up/Down arrow keys to adjust monthly income by $50"
+                      title={`Use Up/Down arrow keys to adjust monthly income by ${currencySymbol}50`}
                       className="w-28 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-sm font-mono focus:border-indigo-500 focus:outline-none"
                     />
                   </td>

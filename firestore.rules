@@ -6,6 +6,49 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'saaransh@gmail.com';
+    }
+
+    function isValidPlanData(planData) {
+      return planData is map
+        && planData.keys().hasAll([
+            'assumptions',
+            'profiles',
+            'expenses',
+            'incomes',
+            'assets'
+          ])
+        && planData.keys().hasOnly([
+            'assumptions',
+            'profiles',
+            'expenses',
+            'incomes',
+            'assets'
+          ])
+        && planData.assumptions is map
+        && (!('currency' in planData.assumptions)
+            || (planData.assumptions.currency is string
+                && planData.assumptions.currency.size() >= 3
+                && planData.assumptions.currency.size() <= 10))
+        && (!('country' in planData.assumptions)
+            || (planData.assumptions.country is string
+                && planData.assumptions.country.size() <= 80))
+        && (!('city' in planData.assumptions)
+            || (planData.assumptions.city is string
+                && planData.assumptions.city.size() <= 80))
+        && planData.profiles is list
+        && planData.profiles.size() <= 20
+        && planData.expenses is list
+        && planData.expenses.size() <= 500
+        && planData.incomes is list
+        && planData.incomes.size() <= 100
+        && planData.assets is list
+        && planData.assets.size() <= 100;
+    }
+
     function isValidPlanPayload(data) {
       return data.keys().hasAll([
           'name',
@@ -21,41 +64,64 @@ service cloud.firestore {
           'activePresetId',
           'schemaVersion',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'isPublic',
+          'publicShareId'
         ])
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 100
         && (data.activePresetId == null
             || (data.activePresetId is string && data.activePresetId.size() <= 100))
+        && (!('isPublic' in data) || data.isPublic is bool)
+        && (!('publicShareId' in data)
+            || data.publicShareId == null
+            || (data.publicShareId is string
+                && data.publicShareId.size() >= 6
+                && data.publicShareId.size() <= 64))
         && data.schemaVersion is int
         && data.schemaVersion >= 1
         && data.createdAt is timestamp
         && data.updatedAt == request.time
-        && data.planData is map
-        && data.planData.keys().hasAll([
-            'assumptions',
-            'profiles',
-            'expenses',
-            'incomes',
-            'assets'
-          ])
-        && data.planData.keys().hasOnly([
-            'assumptions',
-            'profiles',
-            'expenses',
-            'incomes',
-            'assets'
-          ])
-        && data.planData.assumptions is map
-        && data.planData.profiles is list
-        && data.planData.profiles.size() <= 20
-        && data.planData.expenses is list
-        && data.planData.expenses.size() <= 500
-        && data.planData.incomes is list
-        && data.planData.incomes.size() <= 100
-        && data.planData.assets is list
-        && data.planData.assets.size() <= 100;
+        && isValidPlanData(data.planData);
+    }
+
+    // Strictly anonymous public profile payload: NO email, name, photo, or ownerUid allowed
+    function isValidPublicProfilePayload(data) {
+      return data.keys().hasAll([
+          'title',
+          'planData',
+          'schemaVersion',
+          'publishedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'planData',
+          'schemaVersion',
+          'publishedAt',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.publishedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidPlanData(data.planData);
+    }
+
+    function isPublicProfileOwner(shareId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/publicProfileOwners/$(shareId))
+        && get(/databases/$(database)/documents/publicProfileOwners/$(shareId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isPublicProfileOwnerAfter(shareId) {
+      return request.auth != null
+        && existsAfter(/databases/$(database)/documents/publicProfileOwners/$(shareId))
+        && getAfter(/databases/$(database)/documents/publicProfileOwners/$(shareId)).data.ownerUid == request.auth.uid;
     }
 
     // Per-user metadata doc (stores only non-PII activePlanId + updatedAt; no collection listing)
@@ -80,6 +146,46 @@ service cloud.firestore {
           && isValidPlanPayload(request.resource.data);
         allow delete: if isOwner(userId);
       }
+    }
+
+    // Private ownership index for public profiles (never listable, never readable by non-owners)
+    match /publicProfileOwners/{shareId} {
+      allow get: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow list: if false;
+      allow create: if request.auth != null
+        && shareId.size() >= 6
+        && shareId.size() <= 64
+        && !exists(/databases/$(database)/documents/publicProfileOwners/$(shareId))
+        && request.resource.data.keys().hasAll(['ownerUid', 'planId', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid', 'planId', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.planId is string
+        && request.resource.data.planId.size() >= 1
+        && request.resource.data.planId.size() <= 128
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasAll(['ownerUid', 'planId', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid', 'planId', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.planId is string
+        && request.resource.data.planId.size() >= 1
+        && request.resource.data.planId.size() <= 128
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin()
+        || (request.auth != null && resource != null && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // Publicly shared anonymous retirement profiles (readable by anyone, zero PII allowed)
+    match /publicProfiles/{shareId} {
+      allow read: if true;
+      allow create: if shareId.size() >= 6
+        && shareId.size() <= 64
+        && (isPublicProfileOwner(shareId) || isPublicProfileOwnerAfter(shareId))
+        && isValidPublicProfilePayload(request.resource.data);
+      allow update: if (isPublicProfileOwner(shareId) || isAdmin())
+        && isValidPublicProfilePayload(request.resource.data);
+      allow delete: if isPublicProfileOwner(shareId) || isAdmin();
     }
 
     // Deny all other paths by default

@@ -17,8 +17,11 @@ import {
 import { formatFirebaseError } from './services/cloudProfiles';
 import { trackEvent } from './analytics';
 
+export const ADMIN_EMAIL = 'saaransh@gmail.com';
+
 interface AuthContextValue {
   user: User | null;
+  isAdmin: boolean;
   authLoading: boolean;
   signingIn: boolean;
   isConfigured: boolean;
@@ -32,6 +35,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
+  isAdmin: false,
   authLoading: false,
   signingIn: false,
   isConfigured: isFirebaseConfigured,
@@ -152,10 +156,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
+  const isAdmin = Boolean(
+    user?.emailVerified &&
+      user.email?.trim().toLowerCase() === ADMIN_EMAIL
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        isAdmin,
         authLoading,
         signingIn,
         isConfigured: isFirebaseConfigured,

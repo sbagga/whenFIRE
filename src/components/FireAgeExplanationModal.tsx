@@ -14,7 +14,11 @@ import {
   ProfileSimulationResult,
   PlanAssumptions,
 } from '../types';
-import { formatCurrency, formatCurrencyDecimal } from '../simulation';
+import {
+  formatCurrencyDecimalValue,
+  formatCurrencyValue,
+  getCurrencyMeta,
+} from '../currency';
 import { trackEvent, sanitizeProfileLabel } from '../analytics';
 
 interface FireAgeExplanationModalProps {
@@ -34,6 +38,14 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
   initialPortfolio,
   onClose,
 }) => {
+  const currency = assumptions.currency;
+  const currencyMeta = getCurrencyMeta(currency);
+  const currencySymbol = currencyMeta.symbol;
+  const formatCurrency = (value: number, compact = false) =>
+    formatCurrencyValue(value, compact, currency);
+  const formatCurrencyDecimal = (value: number) =>
+    formatCurrencyDecimalValue(value, currency);
+
   const {
     profile,
     monthlyExpenseToday,
@@ -192,7 +204,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-0.5 truncate">
-                FIRE Target formula, portfolio bridge & year-by-year progression ({assumptions.showRealDollars ? "Today's Real Dollars" : 'Future Nominal Dollars'} • {swr}% SWR).
+                FIRE Target formula, portfolio bridge & year-by-year progression ({assumptions.showRealDollars ? `Today's Real ${currencyMeta.code}` : `Future Nominal ${currencyMeta.code}`} • {swr}% SWR).
               </p>
             </div>
           </div>
@@ -626,7 +638,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                     </th>
                     <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">FIRE Target</th>
                     <th className="py-2.5 px-2 xl:px-2.5 2xl:px-3.5 text-right whitespace-nowrap">
-                      Gap ($)
+                      Gap ({currencySymbol})
                       <div className="text-[10px] font-normal normal-case text-slate-500">
                         Start vs Target
                       </div>
@@ -754,7 +766,7 @@ export const FireAgeExplanationModal: React.FC<FireAgeExplanationModalProps> = (
                             </div>
                           ) : (
                             <div className="flex flex-col items-end leading-tight text-slate-500">
-                              <span>$0</span>
+                              <span>{formatCurrency(0)}</span>
                               <span className="text-[11px] mt-0.5">0.00%</span>
                             </div>
                           )}

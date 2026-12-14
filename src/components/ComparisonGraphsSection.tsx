@@ -31,7 +31,11 @@ import {
   RetirementPlanData,
   ProfileSimulationResult,
 } from '../types';
-import { formatCurrency } from '../simulation';
+import {
+  formatCompactCurrency,
+  formatCurrencyValue,
+  getCurrencyMeta,
+} from '../currency';
 import { FireAgeExplanationModal } from './FireAgeExplanationModal';
 import { useTheme } from '../ThemeContext';
 import {
@@ -100,13 +104,6 @@ const EVENT_KIND_META: Record<
   'asset-unlock': { label: 'Asset Unlock', color: '#a855f7', priority: 1 },
 };
 
-function formatCompactDollars(val: number): string {
-  const abs = Math.abs(val);
-  if (abs >= 1_000_000) return `$${(abs / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (abs >= 1_000) return `$${Math.round(abs / 1_000)}k`;
-  return `$${Math.round(abs)}`;
-}
-
 function truncateLabel(text: string, maxLen = 14): string {
   const clean = text.trim();
   if (clean.length <= maxLen) return clean;
@@ -124,6 +121,13 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
 }) => {
   const { isDark } = useTheme();
   const { assumptions, profiles, expenses, incomes, assets } = data;
+  const currency = assumptions.currency;
+  const currencyMeta = getCurrencyMeta(currency);
+  const currencySymbol = currencyMeta.symbol;
+  const formatCurrency = (val: number, compact = false) =>
+    formatCurrencyValue(val, compact, currency);
+  const formatCompactDollars = (val: number) =>
+    formatCompactCurrency(val, currency);
   const [selectedProfileId, setSelectedProfileId] = useState<string>(
     profiles[1]?.id || profiles[0]?.id || 'mod'
   );
@@ -649,7 +653,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
           raw.push({
             age: res.depletionAge,
             kind: 'depletion',
-            shortLabel: scopedProfileId ? 'Depleted' : `${truncateLabel(res.profile.name, 9)} $0`,
+            shortLabel: scopedProfileId ? 'Depleted' : `${truncateLabel(res.profile.name, 9)} ${currencySymbol}0`,
             detail: `Portfolio Depletes: ${res.profile.name}`,
             color: EVENT_KIND_META.depletion.color,
           });
@@ -788,8 +792,8 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               Comparing all expenditure profiles from Age {assumptions.currentAge} to Age{' '}
               {assumptions.lifeExpectancy} (Retirement at Age {assumptions.retirementAge},{' '}
               {assumptions.showRealDollars
-                ? "Today's Real Dollars"
-                : 'Future Nominal Dollars'}
+                ? `Today's Real ${currencyMeta.code}`
+                : `Future Nominal ${currencyMeta.code}`}
               ).
             </p>
           </div>
@@ -1770,7 +1774,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Dollars ($)
+                Balances ({currencySymbol})
               </button>
               <button
                 type="button"
@@ -1854,15 +1858,17 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               assetChartMode === 'both' ? 'lg:grid-cols-2' : ''
             }`}
           >
-            {/* 3A: Dollar Balances Stacked Area */}
+            {/* 3A: Portfolio Balances Stacked Area */}
             {(assetChartMode === 'both' || assetChartMode === 'dollars') && (
               <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-white">
-                    Dollar Balances ($) — {activeResult.profile.name}
+                    Portfolio Balances ({currencySymbol}) — {activeResult.profile.name}
                   </span>
                   <span className="text-slate-400">
-                    {assumptions.showRealDollars ? "Today's Real $" : 'Nominal $'}
+                    {assumptions.showRealDollars
+                      ? `Today's Real ${currencySymbol}`
+                      : `Nominal ${currencySymbol}`}
                   </span>
                 </div>
                 <div className="h-[340px] w-full">
@@ -2281,7 +2287,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                 contentStyle={tooltipStyle}
                 formatter={(val: number, name: string) => {
                   const prof = profiles.find((p) => p.id === name);
-                  return [`$${val.toLocaleString()}/mo`, prof ? prof.name : name];
+                  return [`${formatCurrency(val)}/mo`, prof ? prof.name : name];
                 }}
               />
               <Legend
@@ -2314,7 +2320,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
               Expense Category Contribution Over Time (Stacked)
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Stacked year-by-year contribution of each expense base category from Age {assumptions.currentAge} to {assumptions.lifeExpectancy} ({assumptions.showRealDollars ? "Today's Real $" : 'Nominal $'}), with optional life/key event markers and one-time lump-sum expense overlay.
+              Stacked year-by-year contribution of each expense base category from Age {assumptions.currentAge} to {assumptions.lifeExpectancy} ({assumptions.showRealDollars ? `Today's Real ${currencySymbol}` : `Nominal ${currencySymbol}`}), with optional life/key event markers and one-time lump-sum expense overlay.
             </p>
           </div>
 
@@ -2356,7 +2362,7 @@ export const ComparisonGraphsSection: React.FC<ComparisonGraphsSectionProps> = (
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Annual ($/yr)
+                Annual ({currencySymbol}/yr)
               </button>
               <button
                 type="button"

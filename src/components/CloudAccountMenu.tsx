@@ -6,8 +6,10 @@ import {
   Cloud,
   CloudOff,
   CloudUpload,
+  Globe,
   Loader2,
   LogOut,
+  MapPin,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -15,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
+import { formatLocationLabel } from '../currency';
 import { SavedCloudProfile } from '../services/cloudProfiles';
 import { formatCurrency } from '../simulation';
 
@@ -88,6 +91,7 @@ interface CloudAccountMenuProps {
   onLoadCloudProfile: (profile: SavedCloudProfile) => void;
   onDeleteCloudProfile: (profile: SavedCloudProfile) => Promise<void>;
   onRefreshCloudProfiles: () => Promise<void>;
+  onOpenShareModal: () => void;
 }
 
 export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
@@ -111,6 +115,7 @@ export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
   onLoadCloudProfile,
   onDeleteCloudProfile,
   onRefreshCloudProfiles,
+  onOpenShareModal,
 }) => {
   const {
     user,
@@ -479,6 +484,22 @@ export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => {
+                onToggleOpen(false);
+                onOpenShareModal();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>
+                {activeProfile?.isPublic
+                  ? 'Manage Public Share Link'
+                  : 'Share Publicly (Anonymous)'}
+              </span>
+            </button>
+
             <label className="flex items-center justify-between gap-2 pt-1 cursor-pointer select-none">
               <span className="text-[11px] text-slate-400">
                 Auto-save edits to active cloud profile
@@ -528,6 +549,11 @@ export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
                   const isActive = profile.id === activeCloudProfileId;
                   const portfolioTotal = getProfilePortfolioTotal(profile);
                   const retireAge = profile.planData.assumptions.retirementAge;
+                  const profileCurrency = profile.planData.assumptions.currency;
+                  const profileLocation = formatLocationLabel(
+                    profile.planData.assumptions.country,
+                    profile.planData.assumptions.city
+                  );
                   const isConfirmingDelete = confirmDeleteId === profile.id;
 
                   return (
@@ -548,7 +574,7 @@ export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
                           }}
                           className="flex-1 text-left min-w-0 cursor-pointer"
                         >
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs font-semibold text-white truncate">
                               {profile.name}
                             </span>
@@ -557,12 +583,24 @@ export const CloudAccountMenu: React.FC<CloudAccountMenuProps> = ({
                                 Active
                               </span>
                             )}
+                            {profile.isPublic && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-300 text-[9px] font-semibold shrink-0">
+                                <Globe className="w-2.5 h-2.5" />
+                                Public
+                              </span>
+                            )}
                           </div>
+                          {profileLocation && (
+                            <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5 truncate">
+                              <MapPin className="w-2.5 h-2.5 text-sky-400 shrink-0" />
+                              <span className="truncate">{profileLocation}</span>
+                            </div>
+                          )}
                           <div className="flex items-center gap-2.5 text-[10px] font-mono text-slate-400 mt-1">
                             <span>
                               Portfolio:{' '}
                               <strong className="text-emerald-400">
-                                {formatCurrency(portfolioTotal, true)}
+                                {formatCurrency(portfolioTotal, true, profileCurrency)}
                               </strong>
                             </span>
                             <span>

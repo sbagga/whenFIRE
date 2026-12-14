@@ -1,3 +1,7 @@
+import type { CurrencyCode } from './currency';
+
+export type { CurrencyCode };
+
 export interface ExpenseProfile {
   id: string;
   name: string;
@@ -84,6 +88,12 @@ export interface PlanAssumptions {
   showRealDollars: boolean;
   /** When true, draw from eligible assets proportionally by withdrawalWeight instead of sequential priority order */
   useWithdrawalWeights: boolean;
+  /** Display & planning currency code (e.g. USD, INR, EUR, GBP) */
+  currency: CurrencyCode;
+  /** Optional country context (e.g. United States, India) */
+  country: string;
+  /** Optional city context (e.g. Seattle, Bengaluru) */
+  city: string;
 }
 
 export interface RetirementPlanData {

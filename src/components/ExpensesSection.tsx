@@ -15,9 +15,10 @@ import {
   CalendarClock,
   Receipt,
 } from 'lucide-react';
-import { ExpenseItem, ExpenseProfile } from '../types';
+import { CurrencyCode, ExpenseItem, ExpenseProfile } from '../types';
 import { PROFILE_COLOR_PALETTE } from '../defaultData';
 import { formatCurrency, formatCurrencyDecimal } from '../simulation';
+import { getCurrencySymbol } from '../currency';
 import { FormattedNumberInput } from './FormattedNumberInput';
 import {
   trackEvent,
@@ -33,6 +34,7 @@ interface ExpensesSectionProps {
   expenses: ExpenseItem[];
   safeWithdrawalRate: number;
   currentAge?: number;
+  currency?: CurrencyCode;
   onUpdateProfiles: (profiles: ExpenseProfile[]) => void;
   onUpdateExpenses: (expenses: ExpenseItem[]) => void;
 }
@@ -42,9 +44,11 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
   expenses,
   safeWithdrawalRate,
   currentAge = 40,
+  currency = 'USD',
   onUpdateProfiles,
   onUpdateExpenses,
 }) => {
+  const currencySymbol = getCurrencySymbol(currency);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [viewPeriod, setViewPeriod] = useState<'monthly' | 'annual'>('monthly');
@@ -450,10 +454,10 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                 onChange={(e) => setCloneFromProfileId(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 focus:outline-none"
               >
-                <option value="">Start All at $0.0</option>
+                <option value="">Start All at {currencySymbol}0.0</option>
                 {profiles.map((p) => (
                   <option key={p.id} value={p.id}>
-                    Clone from: {p.name} ({formatCurrency(profileTotals[p.id]?.monthly || 0)}/mo)
+                    Clone from: {p.name} ({formatCurrency(profileTotals[p.id]?.monthly || 0, false, currency)}/mo)
                   </option>
                 ))}
               </select>
@@ -535,11 +539,11 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                   <div className="mt-3 flex items-baseline justify-between">
                     <div>
                       <div className="text-2xl font-bold text-white">
-                        {formatCurrencyDecimal(tot.monthly)}
+                        {formatCurrencyDecimal(tot.monthly, currency)}
                         <span className="text-xs font-normal text-slate-400">/mo</span>
                       </div>
                       <div className="text-xs text-slate-400 mt-0.5">
-                        {formatCurrency(tot.annual)} / year
+                        {formatCurrency(tot.annual, false, currency)} / year
                       </div>
                     </div>
                     <div className="text-right">
@@ -550,7 +554,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                         className="text-sm font-semibold"
                         style={{ color: prof.color }}
                       >
-                        {formatCurrency(tot.fireTarget, true)}
+                        {formatCurrency(tot.fireTarget, true, currency)}
                       </div>
                     </div>
                   </div>
@@ -561,7 +565,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                         One-Time Lump Sums:
                       </span>
                       <span className="font-mono font-semibold text-amber-300">
-                        {formatCurrency(tot.oneTimeTotal)} (today's $)
+                        {formatCurrency(tot.oneTimeTotal, false, currency)} (today&apos;s {currencySymbol})
                       </span>
                     </div>
                   )}
@@ -610,7 +614,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                     >
                       <div>{prof.name}</div>
                       <div className="text-[10px] font-normal text-slate-400">
-                        Today's $ (↑/↓ ±500)
+                        Today&apos;s {currencySymbol} (↑/↓ ±500)
                       </div>
                     </th>
                   ))}
@@ -784,7 +788,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Monthly ($/mo)
+                Monthly ({currencySymbol}/mo)
               </button>
               <button
                 onClick={() => {
@@ -800,7 +804,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Annual ($/yr)
+                Annual ({currencySymbol}/yr)
               </button>
             </div>
 
@@ -904,8 +908,8 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                     <div>{prof.name}</div>
                     <div className="text-[10px] font-normal text-slate-400">
                       {viewPeriod === 'monthly'
-                        ? 'Per Month ($ • ↑/↓ ±50)'
-                        : 'Per Year ($ • ↑/↓ ±500)'}
+                        ? `Per Month (${currencySymbol} • ↑/↓ ±50)`
+                        : `Per Year (${currencySymbol} • ↑/↓ ±500)`}
                     </div>
                   </th>
                 ))}
@@ -975,7 +979,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                                 key={prof.id}
                                 className="py-2.5 px-3 text-right font-semibold text-slate-200"
                               >
-                                {formatCurrencyDecimal(catSubtotal)}
+                                {formatCurrencyDecimal(catSubtotal, currency)}
                               </td>
                             );
                           })}
@@ -1057,7 +1061,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                                             val
                                           )
                                         }
-                                        title={`Use Up/Down arrow keys to adjust by $${
+                                        title={`Use Up/Down arrow keys to adjust by ${currencySymbol}${
                                           viewPeriod === 'annual' ? 500 : 50
                                         }`}
                                         className="w-28 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white text-sm font-mono focus:border-indigo-500 focus:outline-none"
@@ -1170,7 +1174,7 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                               onChange={(val) =>
                                 handleValueChange(item.id, prof.id, val)
                               }
-                              title={`Use Up/Down arrow keys to adjust by $${
+                              title={`Use Up/Down arrow keys to adjust by ${currencySymbol}${
                                 viewPeriod === 'annual' ? 500 : 50
                               }`}
                               className="w-28 text-right px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white text-sm font-mono focus:border-indigo-500 focus:outline-none"
@@ -1238,7 +1242,8 @@ export const ExpensesSection: React.FC<ExpensesSectionProps> = ({
                       style={{ color: prof.color }}
                     >
                       {formatCurrencyDecimal(
-                        viewPeriod === 'monthly' ? tot.monthly : tot.annual
+                        viewPeriod === 'monthly' ? tot.monthly : tot.annual,
+                        currency
                       )}
                     </td>
                   );

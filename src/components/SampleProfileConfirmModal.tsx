@@ -108,7 +108,7 @@ export const SampleProfileConfirmModal: React.FC<
                 Starting Portfolio
               </div>
               <div className="font-mono font-bold text-emerald-400 mt-0.5">
-                {formatCurrency(summary.totalAssets)}
+                {formatCurrency(summary.totalAssets, false, assumptions.currency)}
               </div>
             </div>
             <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
@@ -116,7 +116,7 @@ export const SampleProfileConfirmModal: React.FC<
                 Annual Income
               </div>
               <div className="font-mono font-bold text-sky-400 mt-0.5">
-                {formatCurrency(summary.annualGrossIncome)}
+                {formatCurrency(summary.annualGrossIncome, false, assumptions.currency)}
               </div>
             </div>
             <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
@@ -144,7 +144,7 @@ export const SampleProfileConfirmModal: React.FC<
                     {tier.name}
                   </div>
                   <div className="text-xs font-mono text-slate-300 mt-0.5">
-                    {formatCurrency(tier.monthly)}/mo
+                    {formatCurrency(tier.monthly, false, assumptions.currency)}/mo
                   </div>
                 </div>
               ))}

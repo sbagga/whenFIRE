@@ -6,6 +6,13 @@ import {
   AssetSource,
 } from './types';
 import { DEFAULT_PLAN_DATA, PROFILE_COLOR_PALETTE } from './defaultData';
+import {
+  CurrencyCode,
+  DEFAULT_CURRENCY,
+  formatCurrencyDecimalValue,
+  formatCurrencyValue,
+  normalizeCurrencyCode,
+} from './currency';
 
 /**
  * Computes balance-proportional withdrawal weights summing to 100 across enabled assets
@@ -439,6 +446,15 @@ export function normalizeImportedJson(
       ...DEFAULT_PLAN_DATA.assumptions,
       ...rawAssumptions,
       useWithdrawalWeights: Boolean(rawAssumptions.useWithdrawalWeights),
+      currency: normalizeCurrencyCode(rawAssumptions.currency),
+      country:
+        typeof rawAssumptions.country === 'string'
+          ? rawAssumptions.country.trim().slice(0, 80)
+          : '',
+      city:
+        typeof rawAssumptions.city === 'string'
+          ? rawAssumptions.city.trim().slice(0, 80)
+          : '',
     };
 
     const rawAssets = Array.isArray(obj.assets)
@@ -559,21 +575,17 @@ export function normalizeImportedJson(
   throw new Error('Unrecognized JSON schema. Expected retirement plan or expenses JSON.');
 }
 
-export function formatCurrency(value: number, _compact = false): string {
-  if (!Number.isFinite(value)) return '$0';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(Math.round(value));
+export function formatCurrency(
+  value: number,
+  compact = false,
+  currencyCode: CurrencyCode | string = DEFAULT_CURRENCY
+): string {
+  return formatCurrencyValue(value, compact, currencyCode);
 }
 
-export function formatCurrencyDecimal(value: number): string {
-  if (!Number.isFinite(value)) return '$0.00';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  }).format(value);
+export function formatCurrencyDecimal(
+  value: number,
+  currencyCode: CurrencyCode | string = DEFAULT_CURRENCY
+): string {
+  return formatCurrencyDecimalValue(value, currencyCode);
 }

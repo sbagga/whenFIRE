@@ -86,6 +86,9 @@ const SINGLE_EARLY_CAREER_PLAN: RetirementPlanData = {
     surplusTargetAssetId: 'asset-brokerage',
     showRealDollars: true,
     useWithdrawalWeights: false,
+    currency: 'USD',
+    country: 'United States',
+    city: '',
   },
   profiles: makeStandardSpendingProfiles(
     'Lean early-career lifestyle with roommates or compact 1BR',
@@ -222,6 +225,9 @@ const SINGLE_MID_CAREER_PLAN: RetirementPlanData = {
     surplusTargetAssetId: 'asset-brokerage',
     showRealDollars: true,
     useWithdrawalWeights: false,
+    currency: 'USD',
+    country: 'United States',
+    city: '',
   },
   profiles: makeStandardSpendingProfiles(
     'Intentional modest home, low fixed overhead & lean travel',
@@ -359,6 +365,9 @@ const MARRIED_DINK_FAANG_PLAN: RetirementPlanData = {
     surplusTargetAssetId: 'asset-brokerage',
     showRealDollars: true,
     useWithdrawalWeights: false,
+    currency: 'USD',
+    country: 'United States',
+    city: '',
   },
   profiles: makeStandardSpendingProfiles(
     'Streamlined HCOL living with strong margin of safety',
@@ -518,6 +527,9 @@ const MARRIED_DUAL_2KIDS_PLAN: RetirementPlanData = {
     surplusTargetAssetId: 'asset-brokerage',
     showRealDollars: true,
     useWithdrawalWeights: false,
+    currency: 'USD',
+    country: 'United States',
+    city: '',
   },
   profiles: makeStandardSpendingProfiles(
     'Disciplined family budget prioritizing early financial independence',
@@ -679,6 +691,9 @@ const MARRIED_SINGLE_2KIDS_FRUGAL_PLAN: RetirementPlanData = {
     surplusTargetAssetId: 'asset-brokerage',
     showRealDollars: true,
     useWithdrawalWeights: false,
+    currency: 'USD',
+    country: 'United States',
+    city: '',
   },
   profiles: makeStandardSpendingProfiles(
     'Frugal MCOL family living — home cooking, DIY & high savings rate',
@@ -970,10 +985,8 @@ export interface SampleProfileSummary {
   }>;
 }
 
-export function getSampleProfileSummary(
-  preset: SampleProfilePreset
-): SampleProfileSummary {
-  const { assumptions, assets, incomes, profiles, expenses } = preset.data;
+export function getPlanSummary(plan: RetirementPlanData): SampleProfileSummary {
+  const { assumptions, assets, incomes, profiles, expenses } = plan;
   const totalAssets = assets
     .filter((a) => a.enabled)
     .reduce((sum, a) => sum + a.balance, 0);
@@ -1010,4 +1023,10 @@ export function getSampleProfileSummary(
     annualGrossIncome,
     spendingTiers,
   };
+}
+
+export function getSampleProfileSummary(
+  preset: SampleProfilePreset
+): SampleProfileSummary {
+  return getPlanSummary(preset.data);
 }

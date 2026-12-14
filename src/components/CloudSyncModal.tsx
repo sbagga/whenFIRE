@@ -1,13 +1,15 @@
 import React, { useEffect } from 'react';
-import { Cloud, CloudDownload, CloudUpload, X } from 'lucide-react';
+import { Cloud, CloudDownload, CloudUpload, MapPin, X } from 'lucide-react';
 import { SavedCloudProfile } from '../services/cloudProfiles';
 import { formatCurrency } from '../simulation';
+import { CurrencyCode, formatLocationLabel } from '../currency';
 
 interface CloudSyncModalProps {
   cloudProfile: SavedCloudProfile;
   totalCloudProfiles: number;
   localPortfolioTotal: number;
   localRetireAge: number;
+  localCurrency: CurrencyCode;
   busy: boolean;
   onLoadCloud: () => void;
   onSaveLocalAsNew: () => void;
@@ -19,6 +21,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   totalCloudProfiles,
   localPortfolioTotal,
   localRetireAge,
+  localCurrency,
   busy,
   onLoadCloud,
   onSaveLocalAsNew,
@@ -41,6 +44,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     .filter((a) => a.enabled)
     .reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
   const cloudRetireAge = cloudProfile.planData.assumptions.retirementAge;
+  const cloudCurrency = cloudProfile.planData.assumptions.currency;
+  const cloudLocation = formatLocationLabel(
+    cloudProfile.planData.assumptions.country,
+    cloudProfile.planData.assumptions.city
+  );
   const updatedDate = new Date(cloudProfile.updatedAt).toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -102,10 +110,18 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             <div className="text-sm font-bold text-white truncate">
               {cloudProfile.name}
             </div>
-            <div className="text-[11px] text-slate-400">Updated {updatedDate}</div>
+            <div className="text-[11px] text-slate-400 flex items-center gap-2 flex-wrap">
+              <span>Updated {updatedDate}</span>
+              {cloudLocation && (
+                <span className="inline-flex items-center gap-1 text-sky-300">
+                  <MapPin className="w-3 h-3" />
+                  {cloudLocation}
+                </span>
+              )}
+            </div>
             <div className="pt-1 flex items-center gap-3 font-mono text-[11px]">
               <span className="text-emerald-400 font-semibold">
-                {formatCurrency(cloudPortfolioTotal, true)}
+                {formatCurrency(cloudPortfolioTotal, true, cloudCurrency)}
               </span>
               <span className="text-slate-400">
                 Retire <strong className="text-amber-300">{cloudRetireAge}</strong>
@@ -123,7 +139,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             </div>
             <div className="pt-1 flex items-center gap-3 font-mono text-[11px]">
               <span className="text-emerald-400 font-semibold">
-                {formatCurrency(localPortfolioTotal, true)}
+                {formatCurrency(localPortfolioTotal, true, localCurrency)}
               </span>
               <span className="text-slate-400">
                 Retire <strong className="text-amber-300">{localRetireAge}</strong>
