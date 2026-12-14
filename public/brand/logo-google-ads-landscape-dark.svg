@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" fill="none">
+  <defs>
+    <linearGradient id="bg-dark-l" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1024" />
+      <stop offset="55%" stop-color="#070b16" />
+      <stop offset="100%" stop-color="#130d24" />
+    </linearGradient>
+    <radialGradient id="glow-dark-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 150) scale(360 220)">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#070b16" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-dark-r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1020 170) scale(320 200)">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#070b16" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim-grad-d" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="50%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#f43f5e" />
+    </linearGradient>
+    <linearGradient id="flame-outer-d" x1="60" y1="18" x2="60" y2="97" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="28%" stop-color="#fde047" />
+      <stop offset="64%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#f43f5e" />
+    </linearGradient>
+    <linearGradient id="flame-core-d" x1="59" y1="49" x2="59" y2="89" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.96" />
+      <stop offset="65%" stop-color="#fef08a" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#fdba74" stop-opacity="0.88" />
+    </linearGradient>
+    <linearGradient id="chart-arrow-d" x1="23" y1="84.5" x2="94.5" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="55%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg-dark-l)" />
+  <rect width="1200" height="300" fill="url(#glow-dark-l)" />
+  <rect width="1200" height="300" fill="url(#glow-dark-r)" />
+
+  <g transform="translate(96, 54)">
+    <g transform="scale(1.6)">
+      <rect width="120" height="120" rx="28" fill="url(#rim-grad-d)" />
+      <rect x="4.5" y="4.5" width="111" height="111" rx="23.5" fill="#070b16" />
+      <path
+        d="M62 18C62 18 87 40 87 66C87 83.2 73.8 97 58 97C42.2 97 29 83.2 29 66C29 52.5 37.5 41.2 44 35C44 44.5 50.2 48.5 53.2 48.5C49 36.2 54 24.5 62 18Z"
+        fill="url(#flame-outer-d)"
+      />
+      <path
+        d="M59 49.5C59 49.5 72.5 59.8 72.5 72C72.5 81.2 65.4 88.5 57.2 88.5C49 88.5 42.5 81.2 42.5 72C42.5 63.8 49 56.8 59 49.5Z"
+        fill="url(#flame-core-d)"
+      />
+      <path
+        d="M23 84.5L47.5 68L65.5 74.2L93.5 36"
+        stroke="#070b16"
+        stroke-opacity="0.65"
+        stroke-width="11"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M78.5 35H94.5V51"
+        stroke="#070b16"
+        stroke-opacity="0.65"
+        stroke-width="11"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M23 84.5L47.5 68L65.5 74.2L93.5 36"
+        stroke="url(#chart-arrow-d)"
+        stroke-width="6.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M78.5 35H94.5V51"
+        stroke="#22d3ee"
+        stroke-width="6.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </g>
+
+    <text
+      x="228"
+      y="134"
+      font-family="-apple-system, 'SF Pro Display', 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif"
+      font-size="118"
+      font-weight="800"
+      letter-spacing="-3.5"
+      fill="#ffffff"
+    >whenFIRE<tspan fill="#fb923c">.fyi</tspan></text>
+  </g>
+</svg>

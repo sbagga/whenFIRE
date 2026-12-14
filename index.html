@@ -48,10 +48,12 @@
 
     <!-- Icons, Apple Touch Icons, PWA Manifest & Legacy Thumbnail -->
     <link rel="icon" type="image/svg+xml" href="/logo-whenfire.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="144x144" href="/icons/favicon-144x144.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96x96.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48x48.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="mask-icon" href="/logo-whenfire.svg" color="#6366f1" />
@@ -93,6 +95,7 @@
       property="og:image:alt"
       content="whenFIRE.fyi interactive FIRE and FatFIRE retirement simulator showing Frugal, Moderate, and FatFIRE net worth trajectories and FIRE age milestones"
     />
+    <meta property="og:logo" content="https://whenfire.fyi/brand/logo-google-ads-square.png" />
 
     <!-- Twitter / X Card & Slack Extended Unfurl Labels -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -146,13 +149,22 @@
             "@type": "Organization",
             "@id": "https://whenfire.fyi/#organization",
             "name": "whenFIRE.fyi",
+            "alternateName": "whenFIRE",
             "url": "https://whenfire.fyi/",
+            "description": "Free interactive FIRE, LeanFIRE, and FatFIRE retirement planning simulator.",
             "logo": {
               "@type": "ImageObject",
-              "url": "https://whenfire.fyi/icons/icon-512.png",
-              "width": 512,
-              "height": 512
-            }
+              "@id": "https://whenfire.fyi/#logo",
+              "url": "https://whenfire.fyi/brand/logo-google-ads-square.png",
+              "contentUrl": "https://whenfire.fyi/brand/logo-google-ads-square.png",
+              "width": 1200,
+              "height": 1200,
+              "caption": "whenFIRE.fyi official brand logo"
+            },
+            "image": [
+              "https://whenfire.fyi/brand/logo-google-ads-square.png",
+              "https://whenfire.fyi/brand/logo-google-ads-landscape-light.png"
+            ]
           },
           {
             "@type": "WebApplication",
@@ -174,7 +186,8 @@
             },
             "image": [
               "https://whenfire.fyi/og-whenfire.png",
-              "https://whenfire.fyi/og-whenfire-square.png"
+              "https://whenfire.fyi/og-whenfire-square.png",
+              "https://whenfire.fyi/brand/logo-google-ads-square.png"
             ],
             "screenshot": {
               "@type": "ImageObject",
@@ -190,7 +203,8 @@
               "Multi-stream income modeling: W2, Spouse W2, RSU/Bonus, 1099/Self-Employed, Rental, and Social Security/Pension",
               "Inflation-adjusted recurring budgets and age-targeted one-time life milestones",
               "Historical US CPI inflation explorer and Real vs. Nominal dollar views",
-              "Five built-in sample household profiles for fast onboarding",
+              "Multi-currency support (USD, INR, EUR, GBP, CAD, AUD, SGD, and more) with Country & City context",
+              "Five built-in sample household profiles and anonymous community-shared FIRE plans",
               "100% client-side browser calculations with optional Google Sign-In cloud profile saving"
             ],
             "publisher": {

@@ -5,9 +5,19 @@
 >
   <url>
     <loc>https://whenfire.fyi/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://whenfire.fyi/brand/logo-google-ads-square.png</image:loc>
+      <image:title>whenFIRE.fyi — Official Square Brand Logo</image:title>
+      <image:caption>whenFIRE.fyi flame and rising net worth trajectory emblem.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://whenfire.fyi/brand/logo-google-ads-landscape-light.png</image:loc>
+      <image:title>whenFIRE.fyi — Official Landscape Wordmark Logo</image:title>
+      <image:caption>whenFIRE.fyi horizontal logo mark and wordmark.</image:caption>
+    </image:image>
     <image:image>
       <image:loc>https://whenfire.fyi/og-whenfire.png</image:loc>
       <image:title>whenFIRE.fyi — Free FIRE &amp; FatFIRE Retirement Simulator</image:title>
